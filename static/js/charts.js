@@ -1,4 +1,5 @@
 import { esc, trunc } from './lib.js';
+import { moneyShort } from './data.js';
 
 const PALETTE = ['#5b4cf0', '#0ea5e9', '#f97316', '#10b981', '#ec4899', '#a78bfa', '#f59e0b', '#94a3b8'];
 const SEM = { 'auto-renews': '#f97316', 'fixed term': '#5b4cf0', uncapped: '#e5484d', capped: '#10b981', met: '#10b981', open: '#5b4cf0', overdue: '#e5484d', won: '#10b981', 'closed won': '#10b981', lost: '#e5484d', 'closed lost': '#e5484d', stalled: '#f97316' };
@@ -46,9 +47,9 @@ export function renderChart(c) {
   const rows0 = mergeCase(v, c.x, c.y);
   if (rows0.length > 5 && !rows0.every((r) => /^\d{4}-\d{2}$/.test(r.label))) {
     const mx = Math.max(...rows0.map((r) => r.n), 1);
-    const fmt = (n) => (/aud|pipeline|spend|value/i.test(c.y) ? (n >= 1e6 ? '$' + (Math.round(n / 1e4) / 100).toFixed(2) + 'm' : n >= 1e3 ? '$' + Math.round(n / 1e3).toLocaleString('en-AU') + 'k' : '$' + n) : n.toLocaleString('en-AU'));
+    const fmt = (n) => (/aud|pipeline|spend|value/i.test(c.y) ? (n >= 1e6 ? '$' + (Math.round(n / 1e4) / 100).toFixed(2) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3).toLocaleString('en-AU') + 'k' : '$' + n) : n.toLocaleString('en-AU'));
     return `<div class="chart">${rows0.map((r) => `<div class="hbar" title="${esc(r.label)}: ${esc(fmt(r.n))}"><span class="nm">${esc(trunc(r.label, 30))}</span><span class="tr"><i style="width:${(r.n / mx) * 100}%"></i></span><span class="n">${esc(fmt(r.n))}</span></div>`).join('')}</div>`;
   }
   const rows = rows0; if (rows.every((r) => /^\d{4}-\d{2}$/.test(r.label))) rows.sort((a, b) => a.label.localeCompare(b.label)); const max = Math.max(...rows.map((r) => r.n), 1);
-  return `<div class="vbars">${rows.map((r, i) => `<div class="c"><b>${r.n >= 1000 ? (r.n / 1000).toLocaleString('en-AU') + 'k' : r.n}</b><i style="height:${(r.n / max) * 100}px;background:${colorFor(r.label, i)}"></i><span>${/^\d{4}-\d{2}$/.test(r.label) ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+r.label.slice(5) - 1] + '<br>' + r.label.slice(2, 4) : esc(r.label)}</span></div>`).join('')}</div>`;
+  return `<div class="vbars">${rows.map((r, i) => `<div class="c"><b>${/aud|pipeline|spend|value/i.test(`${c.y} ${c.title}`) ? moneyShort(r.n) : (r.n >= 1000 ? (r.n / 1000).toLocaleString('en-AU') + 'k' : r.n)}</b><i style="height:${(r.n / max) * 100}px;background:${colorFor(r.label, i)}"></i><span>${/^\d{4}-\d{2}$/.test(r.label) ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+r.label.slice(5) - 1] + '<br>' + r.label.slice(2, 4) : esc(r.label)}</span></div>`).join('')}</div>`;
 }

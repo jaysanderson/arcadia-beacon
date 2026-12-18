@@ -260,14 +260,14 @@ async def build_competitor(name: str, cat: dict[str, Any]) -> tuple[Thread, dict
         if r["how"] == "LLM answer snapshot":
             t.edge(t.entity_id, t.doc("ai", r["l"]), GRAPH)
         else:
-            t.edge(t.entity_id, t.doc("appears", r["l"], sub_override=r["how"]), GRAPH)
+            t.edge(t.entity_id, t.doc("appears", r["l"], sub_override=("" if r["how"] == "call or market signal" else r["how"])), GRAPH)
     if is_cv:
         for r in r2:
             s = t.doc("ai", r["snap"])
             t.edge(s, t.doc("cited", r["content"]), GRAPH)
     for r in r3:
         if DOC_LABEL.match(r["l"]):
-            d = t.doc("appears", r["l"], sub_override="call or market signal")
+            d = t.doc("appears", r["l"])
             t.edge(t.entity_id, d, GRAPH)
             t.edge(d, t.opp("pipeline", r["acct"], r["stage"], float(r["val"])), GRAPH)
     extra = []
