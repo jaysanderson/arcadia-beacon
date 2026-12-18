@@ -93,7 +93,7 @@ class Thread:
         return nid
 
     def gap(self, col: str, nid: str, text: str, from_id: str) -> None:
-        self.node(nid, col, "gap", text, gap=True)
+        self.node(nid, col, "gap", text, sub="Nothing to open: this is the gap", gap=True)
         self.edge(from_id, nid, "gap")
 
     async def hop(self, label: str, engine: str, query: str, *, empty: str, runner: Callable[[], Awaitable[list]] | None = None) -> list:

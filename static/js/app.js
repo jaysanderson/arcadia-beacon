@@ -69,9 +69,11 @@ async function route() {
     if (my !== seq) return;
     main.innerHTML = `<div class="state err" role="alert"><h3>This page failed to load</h3><div>${esc(e.message || e)}</div><button class="btn sm" onclick="location.reload()">Reload</button></div>`;
   }
+  setTimeout(cueTables, 1500); setTimeout(cueTables, 5000);
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
+function cueTables() { if (!matchMedia('(max-width:820px)').matches) return; $$('.tablewrap').forEach((w) => { if (w.scrollWidth > w.clientWidth + 4) w.dataset.cue = '1'; }); }
 export const navigate = (h) => { location.hash = h; };
 
 async function heartbeat() {
