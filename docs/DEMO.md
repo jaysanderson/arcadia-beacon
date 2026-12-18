@@ -15,7 +15,7 @@ calls, content, market signals). Here is one platform reading both, and an agent
 | 2:30 | LLM visibility | Open "Remote operations". | "When buyers ask AI assistants, who gets cited? Corvexa owns compliance and comparison; Arcadia flipped remote operations after one blog post." | The 1 Dec to 15 Dec flip is a real row change, with the answer snapshots behind it. |
 | 3:15 | Analytics | Read the campaign table. | "One SQL join of structured campaign and opportunity rows." | Field Day returns 17.4x; three campaigns sourced nothing. Events drill-down is declared as landing with the next data phase. |
 | 3:45 | Questions | Ask "Which objections come up most often in sales calls, and which deals are affected?" | "Grounded answer across transcripts, cited." | Numbered citations open the source call. |
-| 4:15 | Chat agent | Fire the starter "How much pipeline is stalled?" | "An agent writing its own SQL; this is the trace." | $790,000 across three named accounts, with the tool call visible. |
+| 4:15 | Chat agent | Ask "How much pipeline is stalled, and which accounts?" | "An agent writing its own SQL; this is the trace." | $790,000 across three named accounts, with the tool call visible. |
 | 4:40 | How this works | Open the reveal. | "The key never touches the browser. Everything synthetic is labelled." | Live tool list from the project's own tool server. |
 
 **Optional:** press "Run the insight agent now" on the Action board (about 45 seconds, under one US cent). The board
