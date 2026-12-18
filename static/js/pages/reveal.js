@@ -38,6 +38,21 @@ function arch() {
     <text class="s" x="204" y="166">HTTPS</text><text class="s" x="498" y="166">API, key</text></svg>`;
 }
 
+function archM() {
+  const box = (x, y, w, h, t, ls, fill = '#fff', stroke = '#d6d0c0', dark = false) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}"/><text class="h" x="${x + 14}" y="${y + 24}"${dark ? ' style="fill:#f3efe6"' : ''}>${t}</text>${ls.map((l, i) => `<text class="s" x="${x + 14}" y="${y + 44 + i * 16}"${dark ? ' style="fill:#aeb8cb"' : ''}>${l}</text>`).join('')}`;
+  const down = (x, y1, y2) => `<path d="M${x},${y1} L${x},${y2}" stroke="#7a8599" stroke-width="1.6" marker-end="url(#ahm)"/>`;
+  return `<svg viewBox="0 0 360 640" width="100%" role="img" aria-label="Architecture: browser to Beacon server to the data platform"><defs><marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7a8599"/></marker></defs>
+    ${box(10, 8, 340, 84, 'Browser', ['Beacon interface', 'No keys, no platform URLs'], '#fbfaf6')}
+    ${down(180, 94, 128)}<text class="s" x="190" y="116">HTTPS</text>
+    ${box(10, 130, 340, 118, 'Beacon server', ['Small proxy app', 'Holds the platform key as a server-side secret', 'Pins the cheap model, reads it back', 'Counts metered gestures'], '#0f1b2d', '#0f1b2d', true)}
+    ${down(180, 250, 284)}<text class="s" x="190" y="272">API, key</text>
+    <rect x="10" y="286" width="340" height="346" rx="14" fill="#f7efdd" stroke="#ecd9ae"/><text class="h" x="24" y="312" style="fill:#7a5313">Progress Data Platform</text>
+    ${box(22, 328, 158, 140, 'Data', ['Structured tables', 'Documents, chunks', 'Fact extraction', 'Knowledge graph'])}
+    ${box(188, 328, 150, 140, 'Query', ['SQL and SPARQL', 'Retrieval, search', 'Visualisations', 'Grounded answers'])}
+    ${box(22, 480, 158, 140, 'Act', ['Agents, test runs', 'Assisted writing', 'MCP endpoint'])}
+    ${box(188, 480, 150, 140, 'Govern', ['Activity audit', 'Access control', 'Per-agent models'])}</svg>`;
+}
+
 export async function openReveal() {
   const m = $('#modal'); const scrim = $('#scrim');
   const close = () => { m.hidden = true; scrim.classList.remove('on'); document.removeEventListener('keydown', onKey); $('#how-btn').focus(); };
@@ -46,7 +61,7 @@ export async function openReveal() {
   scrim.onclick = close;
   m.innerHTML = `<div class="modal-h"><div><div class="eyebrow" style="margin:0 0 4px">Under the hood</div><h2 id="modal-title">How Beacon works</h2></div><button class="icon-btn" id="mx" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button></div>
   <div class="modal-b"><section><p style="max-width:75ch;margin:0">Beacon is a fictional marketing intelligence product for the fictional company Arcadia Software. Every panel is a real call to <b>Progress Data Platform</b>, which does the heavy lifting: it holds structured data (campaigns, opportunities, web analytics, AI-visibility probes) and unstructured data (call transcripts, content, market findings) in one governed project, enriches both, joins them, answers questions with citations, runs agents and writes documents. Beacon only presents it.</p></section>
-    <section><h3>Request path</h3><div class="arch">${arch()}</div></section>
+    <section><h3>Request path</h3><div class="arch"><div class="arch-d">${arch()}</div><div class="arch-m">${archM()}</div></div></section>
     <section><h3>What each screen calls</h3><div class="card"><div class="tablewrap" style="max-height:none"><table class="t"><thead><tr><th>Screen</th><th>What happens</th><th>Platform capability</th></tr></thead><tbody>${SURFACES.map(([a, b, c]) => `<tr><td class="title">${a}</td><td>${esc(b)}</td><td class="small muted">${esc(c)}</td></tr>`).join('')}</tbody></table></div></div></section>
     <section id="mcp"><h3>The project's own tool endpoint, live</h3><div class="skel" style="height:90px"></div></section>
     <section><h3>Honest markers</h3><div class="stack" style="gap:10px">${MARKERS.map(([a, b]) => `<div class="marker"><div><b>${esc(a)}.</b> ${esc(b)}</div></div>`).join('')}</div></section>
@@ -56,6 +71,6 @@ export async function openReveal() {
   try {
     const r = await api('/api/reveal', { timeout: 40000 });
     $('#mcp').innerHTML = `<h3>The project's own tool endpoint, live</h3>` + (r.mcp ? `<p class="small muted" style="margin:0 0 12px">Every project exposes a standard tool server so outside AI clients can query the same data. This is its live tool list, fetched ${esc(r.mcp.fetched_at)} from server "${esc(r.mcp.server.name || '')}".</p><div class="tools">${r.mcp.tools.map((t) => `<div class="tool"><b>${esc(t.name)}</b><p>${esc(t.description)}</p></div>`).join('')}</div>` : `<div class="state err"><h3>Tool list unavailable</h3><div>${esc(r.mcp_error || '')}</div></div>`);
-    $('#meter').innerHTML = `<h3>What costs money</h3><p class="small muted" style="margin:0 0 12px">Reading, charts, SQL, SPARQL and the graph are free of model calls. These gestures call a model, always the cheapest tier (<span class="mono">${esc(r.model)}</span>), and are capped so a shared demo cannot run up a bill.</p><div class="card"><div class="tablewrap" style="max-height:none"><table class="t"><thead><tr><th>Gesture</th><th>What runs</th><th>Cap</th><th>Used</th></tr></thead><tbody>${r.meter.map((x) => `<tr><td class="title">${esc(x.class === 'answer' ? 'Questions' : x.class === 'agent' ? 'Agent run' : 'QBR draft')}</td><td>${esc(x.what)}</td><td>${x.limit} per ${x.window}</td><td>${x.used}</td></tr>`).join('')}</tbody></table></div></div><p class="xs muted" style="margin:10px 0 0">Agent runs are measured: the platform reports exact token usage and each run trace shows its cost. Answers and QBR drafts are estimated from token volumes, because the platform does not report them. Every call is on the cheapest model tier and the app counts and caps each gesture.</p>`;
+    $('#meter').innerHTML = `<h3>What costs money</h3><p class="small muted" style="margin:0 0 12px">Reading, charts, SQL, SPARQL and the graph are free of model calls. These gestures call a model, always the cheapest tier (<span class="mono">${esc(r.model)}</span>), and are capped so a shared demo cannot run up a bill.</p><div class="card"><div class="tablewrap" style="max-height:none"><table class="t"><thead><tr><th>Gesture</th><th>What runs</th><th>About</th><th>Cap</th><th>Used</th></tr></thead><tbody>${r.meter.map((x) => `<tr><td class="title">${esc(x.class === 'answer' ? 'Questions' : x.class === 'agent' ? 'Agent run' : 'QBR draft')}</td><td>${esc(x.what)}</td><td>${x.class === 'answer' ? 'US$0.001 each' : x.class === 'agent' ? 'US$0.001 to 0.006 each' : 'US$0.01 to 0.04 each'}</td><td>${x.limit} per ${x.window}</td><td>${x.used}</td></tr>`).join('')}</tbody></table></div></div><p class="xs muted" style="margin:10px 0 0">Agent runs are measured: the platform reports exact token usage and each run trace shows its cost. Answers and QBR drafts are estimated from token volumes, because the platform does not report them. Every call is on the cheapest model tier and the app counts and caps each gesture.</p>`;
   } catch (e) { $('#mcp').innerHTML = failure(e); $('#meter').innerHTML = ''; }
 }

@@ -163,12 +163,19 @@ _MONEY = re.compile(r"(?:\$\s?|\bAUD\s?)(\d[\d,]*(?:\.\d+)?)\s?([kKmM]\b)?|(\d[\
 _TOK = re.compile(r"\b(?:DEMO|LOSS|REF|SF|EVT|SNAP|WEB|DOC)-[A-Za-z0-9\-_.]+", re.I)
 
 
+_RATIO_AFTER = re.compile(r"\s*(?:x\b|times\b|per\b|:\s?1\b|for every\b|return\b|ROI\b|ratio\b|back\b)", re.I)
+
+
 def _value_aud(text: str) -> float:
     best = 0.0
     for m in _MONEY.finditer(text or ""):
         num, suf = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        if _RATIO_AFTER.match((text or "")[m.end():]):
+            continue
         v = float(num.replace(",", ""))
         v *= {"k": 1e3, "m": 1e6}.get((suf or "").lower(), 1)
+        if v < 10:
+            continue
         best = max(best, v)
     return best
 
@@ -758,6 +765,15 @@ async def studio_events(jid: str, request: Request, after: int = -1) -> Streamin
 @app.get("/api/studio/docs")
 async def studio_docs() -> list[dict[str, Any]]:
     return await studio.list_docs()
+
+
+@app.get("/api/studio/docs/{wid}/check")
+async def studio_check(wid: str) -> dict[str, Any]:
+    md = await studio.export_doc(wid)
+    cat = await docs.load()
+    heads = len(re.findall(r"^##\s+\S", md, re.M))
+    problems = studio.validate_doc(md, set(cat["by_id"]), studio.MAX_SECTIONS)
+    return {"ok": not problems, "problems": problems, "sections": heads}
 
 
 @app.get("/api/studio/docs/{wid}/export")

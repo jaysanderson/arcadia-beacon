@@ -24,7 +24,7 @@ TOPIC = (
     "documents say: (1) buyer objections raised in demo and loss calls, from the call transcripts; "
     "(2) field event return and pipeline, from the event summary document; "
     "(3) AI assistant visibility, Arcadia versus its competitor Corvexa, from the answer snapshot documents; "
-    "(4) content gaps and recommended actions for next quarter, from the content documents."
+    "(4) content gaps: which published enablement and web documents do or do not answer the objections raised in the calls, and the actions that follow."
 )
 STEERING = (
     "Plain Australian English, no em dashes. Exactly four top-level sections, no sub-sections. Each section under 120 words. "
@@ -67,6 +67,80 @@ def drop_unknown(text: str, known: set[str]) -> str:
     return re.sub(r"\[((?:\s*resource-[0-9a-f]{8,32}(?:\s*,?\s*chunk_id:?\s*\d+)?\s*,?)+)\]", fix, text)
 
 
+MIN_SOURCES = 4
+_BRACKET_LABEL = re.compile(r"\[(?!resource-)[^\[\]\n]{2,80}\](?!\()")
+_RES_TOKEN = re.compile(r"resource-[0-9a-f]{8,32}")
+
+
+def defects(md: str, known: set[str]) -> list[str]:
+    """Reasons a piece of drafted markdown cannot be shown as a cited document."""
+    out: list[str] = []
+    if re.search(r"^#{1,3}\s*References\b", md, re.M | re.I):
+        out.append("citations were left as a plain numbered list that does not link to any project document")
+    labels = _BRACKET_LABEL.findall(md)
+    if labels:
+        out.append(f"{len(labels)} citation marker(s) are plain bracketed text, for example {labels[0][:40]}")
+    unknown = [r for r in _RES_TOKEN.findall(md) if r not in known]
+    if unknown:
+        out.append(f"{len(unknown)} citation(s) point at nothing in the project")
+    return out
+
+
+_SRC_TOKEN = re.compile(r"\[source:\s*([^\]]*?),\s*chunk_id:\s*(\d+)\]")
+
+
+def rescue_sources(md: str, citations: list[str], known: set[str]) -> str:
+    """The platform lists each section's citations separately. When the text names a source only by an unresolved label,
+    the chunk number plus that list identifies the document, including when the model mangled the path (suffix match)."""
+    by_chunk: dict[str, set[str]] = {}
+    for c in citations or []:
+        m = re.search(r"\?chunk=(\d+)", c)
+        if not m:
+            continue
+        hit = _RES_TOKEN.search(c)
+        rid = hit.group(0) if hit and hit.group(0) in known else None
+        if not rid:
+            tail = re.findall(r"[0-9a-f]{8,}", c.split("?")[0].rsplit("/", 1)[-1])
+            if tail:
+                cand = [k for k in known if len(tail[-1]) >= 10 and k.endswith(tail[-1][-10:])]
+                rid = cand[0] if len(cand) == 1 else None
+        if rid:
+            by_chunk.setdefault(m.group(1), set()).add(rid)
+
+    def fix(m: re.Match[str]) -> str:
+        ids = by_chunk.get(m.group(2), set())
+        return f"[{next(iter(ids))}, chunk_id: {m.group(2)}]" if len(ids) == 1 else m.group(0)
+
+    return _SRC_TOKEN.sub(fix, md)
+
+
+def apply_rescue(md: str, sec_cites: list[list[str]], known: set[str]) -> str:
+    parts = re.split(r"(?m)^(?=## )", md)
+    if len(parts) == len(sec_cites) + 1:
+        return parts[0] + "".join(rescue_sources(p, c, known) for p, c in zip(parts[1:], sec_cites))
+    return rescue_sources(md, [c for cs in sec_cites for c in cs], known)
+
+
+def validate_doc(md: str, known: set[str], expect_sections: int) -> list[str]:
+    found = defects(md, known)
+    heads = len(re.findall(r"^##\s+\S", md, re.M))
+    if heads < expect_sections:
+        found = found + [f"only {heads} of {expect_sections} planned sections are in the document"]
+    srcs = {r for r in _RES_TOKEN.findall(md) if r in known}
+    if len(srcs) < MIN_SOURCES:
+        found = found + [f"only {len(srcs)} distinct source document(s) are cited (at least {MIN_SOURCES} are expected)"]
+    return found
+
+
+async def review_findings(wid: str, rid: str) -> list[dict[str, str]]:
+    rv = await pdp.get_json(f"{pdp.PROJ}/writing/{wid}/reviews/{rid}")
+    return [
+        {"section": c.get("section_title") or "", "type": c.get("issue_type") or "", "importance": c.get("importance") or "",
+         "note": (c.get("description") or "")[:240]}
+        for c in rv.get("proposed_changes", [])
+    ]
+
+
 def _ev(job: dict, **kw: Any) -> None:
     kw["t"] = round(time.time() - job["t0"], 1)
     kw["n"] = len(job["events"])
@@ -102,48 +176,81 @@ async def _run(job: dict) -> None:
         job["model"] = back
         _ev(job, step="pin", status="done", note=f"Model pinned and read back: {back}", model=back)
 
-        _ev(job, step="outline", status="running", note="Platform is planning the sections")
-        sections: list[dict] = []
-        reasoning = 0
-        async for e in pdp.sse("POST", f"{W}/{wid}:outline", body={}, timeout=120):
-            if e.get("type") == "reasoning":
-                reasoning += 1
-                if reasoning % 3 == 1:
-                    _ev(job, step="outline", status="running", note="Planning", reasoning=(e.get("text") or "")[:160].replace("*", ""))
-            elif e.get("type") == "outline_section":
-                s = e["section"]
-                sections.append(s)
-                _ev(job, step="outline", status="section", title=s.get("title"), purpose=s.get("purpose"), must_answer=s.get("must_answer", []))
-        if not sections:
-            raise pdp.PDPError(502, "The platform returned an empty outline")
-        top = [s for s in sections if not s.get("parent_section_id")][:MAX_SECTIONS]
+        top: list[dict] = []
+        for attempt in (1, 2, 3):
+            _ev(job, step="outline", status="running", note="Platform is planning the sections" if attempt == 1 else "The plan stalled or came back short, asking the platform to plan again")
+            sections: list[dict] = []
+            reasoning = 0
+            try:
+                async for e in pdp.sse("POST", f"{W}/{wid}:outline", body={}, timeout=120):
+                    if e.get("type") == "reasoning":
+                        reasoning += 1
+                        if reasoning % 3 == 1:
+                            _ev(job, step="outline", status="running", note="Planning", reasoning=(e.get("text") or "")[:160].replace("*", ""))
+                    elif e.get("type") == "outline_section":
+                        sections.append(e["section"])
+            except pdp.PDPError as err:
+                if attempt == 3 or err.status not in (502, 504):
+                    raise
+                continue
+            top = [x for x in sections if not x.get("parent_section_id")][:MAX_SECTIONS]
+            if len(top) >= MAX_SECTIONS:
+                break
+        if len(top) < MAX_SECTIONS:
+            raise pdp.PDPError(502, f"The platform planned only {len(top)} of {MAX_SECTIONS} sections after three tries, so no draft was written")
+        for x in top:
+            _ev(job, step="outline", status="section", title=x.get("title"), purpose=x.get("purpose"), must_answer=x.get("must_answer", []))
         _ev(job, step="outline", status="done", note=f"{len(top)} sections planned", count=len(top))
 
+        for x in top:
+            if re.search(r"content|gap|action|recommend", x.get("title") or "", re.I):
+                x["purpose"] = ("Name the published web pages, blog posts and enablement documents that do or do not answer the buyer objections "
+                                "raised in the call transcripts (pricing, compliance evidence export), and state the follow-up actions.")
+                x["must_answer"] = [
+                    "Which published web or enablement documents address the pricing objection, and which are silent on it?",
+                    "Which documents mention compliance evidence export, and what do the call transcripts say buyers need?",
+                ]
         await pdp.post_json(f"{W}/{wid}:apply-outline", {"sections": top}, timeout=30)
         doc = await pdp.get_json(f"{W}/{wid}")
         secs = [s for s in doc.get("sections", []) if not s.get("parent_section_id")][:MAX_SECTIONS]
         _ev(job, step="apply", status="done", note="Outline applied to the document")
 
+        cat = await docs.load()
+        known = set(cat["by_id"])
+        job["section_defects"] = {}
+        sec_cites: list[list[str]] = []
         for i, s in enumerate(secs):
             sid = s["id"]
             _ev(job, step="write", status="start", idx=i, total=len(secs), title=s["title"])
-            raw = ""
-            for attempt in (1, 2):
+            md_clean, n_cit, why = "", 0, []
+            for attempt in (1, 2, 3):
                 raw = ""
                 try:
-                    async for e in pdp.sse("POST", f"{W}/{wid}/sections/{sid}:generate", body={"search_limit": 8}, timeout=120):
+                    async for e in pdp.sse("POST", f"{W}/{wid}/sections/{sid}:generate", body={"search_limit": (8, 12, 16)[attempt - 1]}, timeout=120):
                         if e.get("type") == "text":
                             raw += e.get("text", "")
                             _ev(job, step="write", status="text", idx=i, full=sanitise(raw, partial=True))
-                    break
                 except pdp.PDPError as err:
-                    if attempt == 2 or err.status not in (502, 504):
+                    if attempt == 3 or err.status not in (502, 504):
                         raise
                     _ev(job, step="write", status="start", idx=i, total=len(secs), title=s["title"])
-            full = await pdp.get_json(f"{W}/{wid}/sections/{sid}")
+                    continue
+                full = await pdp.get_json(f"{W}/{wid}/sections/{sid}")
+                n_cit = len(full.get("citations", []))
+                md_clean = rescue_sources(await canon(full.get("content_markdown", "")), full.get("citations", []), known)
+                why = defects(md_clean, known)
+                if n_cit == 0 or not _RES_TOKEN.search(md_clean):
+                    why = why + ["the section cites no project documents"]
+                if not why:
+                    break
+                if attempt < 3:
+                    _ev(job, step="write", status="start", idx=i, total=len(secs), title=s["title"], note="Section failed its checks; writing it once more")
+            sec_cites.append(list(full.get("citations", [])) if md_clean else [])
+            if why:
+                job["section_defects"][s["title"]] = why
             _ev(
                 job, step="write", status="done", idx=i, total=len(secs), title=s["title"],
-                markdown=await canon(full.get("content_markdown", "")), n_citations=len(full.get("citations", [])),
+                markdown=md_clean, n_citations=n_cit, defects=why,
             )
 
         _ev(job, step="review", status="running", note="Platform is reviewing for consistency and duplication (usually three to six minutes)")
@@ -155,17 +262,23 @@ async def _run(job: dict) -> None:
         rv = await _poll(f"{W}/{wid}/reviews/{rv['id']}", {"complete", "failed", "error"}, tries=200)
         if rv.get("status") != "complete":
             raise pdp.PDPError(502, f"Review ended as {rv.get('status')}: {rv.get('error')}")
-        _ev(job, step="review", status="done", note=f"Review complete, {rv.get('issue_count', 0)} issue(s) flagged", issues=rv.get("issue_count", 0))
+        findings = await review_findings(wid, rv["id"])
+        job["review"] = findings
+        _ev(job, step="review", status="done", note=f"Review complete, {len(findings)} suggestion(s) from the platform", issues=len(findings))
 
         _ev(job, step="build", status="running", note="Assembling the document")
         b = await pdp.post_json(f"{W}/{wid}/builds", {}, timeout=30)
         await _poll(f"{W}/{wid}/builds/{b['id']}", {"complete", "failed", "error"}, tries=30)
         r = await pdp.call("POST", f"{W}/{wid}/builds/{b['id']}:export", params={"format": "markdown"}, timeout=60)
-        job["export"] = await canon(r.text)
+        job["export"] = apply_rescue(await canon(r.text), sec_cites, known)
         job["build_id"] = b["id"]
         _ev(job, step="build", status="done", note="Built and exported as markdown", chars=len(r.text))
-        job["status"] = "done"
-        _ev(job, step="finish", status="done", markdown=job["export"])
+        problems = validate_doc(job["export"], known, len(secs))
+        for t, w in job["section_defects"].items():
+            problems += [f"{t}: {x}" for x in w if f"{t}: {x}" not in problems]
+        job["validation"] = {"ok": not problems, "problems": problems, "review": findings}
+        job["status"] = "done" if not problems else "attention"
+        _ev(job, step="finish", status="done" if not problems else "attention", markdown=job["export"], validation=job["validation"])
     except pdp.PDPError as e:
         job["status"] = "failed"
         job["error"] = f"{e.status}: {e.detail}"[:400]

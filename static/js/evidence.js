@@ -23,6 +23,16 @@ export function closeEvidence() {
 }
 
 const humanFact = (n) => String(n).replace(/_/g, ' ');
+const sentence = (t) => { const x = String(t).replace(/_/g, ' '); return x.charAt(0).toUpperCase() + x.slice(1); };
+const cell = (c, v) => {
+  if (v === null || v === undefined || v === '') return '';
+  const t = String(v);
+  if (/_cited$/.test(c)) return /^(true|1)/i.test(t) ? 'Yes' : /^(false|0)/i.test(t) ? 'No' : t;
+  if (/^[a-z]+(?:_[a-z0-9]+)+$/.test(t)) return sentence(t);
+  if (/^[a-z]+$/.test(t) && t.length < 24 && /^(stalled|won|lost|open|pricing|product|webinar|email|nurture|qualified)$/.test(t)) return sentence(t);
+  return t;
+};
+const colName = (c) => { const x = sentence(c).replace(/ aud$/i, ' (AUD)').replace(/\bid$/i, 'ID'); return x; };
 
 function docBody(d) {
   return `<div class="row" style="margin-bottom:12px"><span class="chip ${KIND_CLS[d.kind] || ''}">${esc(({ demo: 'Demo call', loss: 'Loss review', reference: 'Reference call', scout: 'Scout finding', event: 'Event summary', web: 'Web page', enablement: 'Enablement', snapshot: 'LLM answer snapshot' })[d.kind] || 'Document')}</span><span class="xs muted">${d.chunk_count} passage${d.chunk_count === 1 ? '' : 's'} in this document</span></div>
@@ -33,8 +43,8 @@ function docBody(d) {
 
 function tableBody(t) {
   const cols = t.rows[0] ? Object.keys(t.rows[0]) : [];
-  return `<p class="small muted" style="margin:0 0 10px">${t.matched ? `Rows matching "${esc(t.ref)}"` : 'Showing the table; no rows matched the reference exactly'} (${t.rows.length} of ${t.total}). Read live with SQL.</p>
-    <div class="tablewrap" style="max-height:60vh"><table class="t"><thead><tr>${cols.map((c) => `<th>${esc(humanFact(c))}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr>${cols.map((c) => `<td class="small">${esc(r[c] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<p class="small muted" style="margin:0 0 10px">${t.matched ? 'Rows the card refers to' : 'Showing the table; no rows matched the reference exactly'} (${t.rows.length} of ${t.total}). Read live with SQL.</p>
+    <div class="tablewrap" style="max-height:60vh"><table class="t"><thead><tr>${cols.map((c) => `<th>${esc(colName(c))}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr>${cols.map((c) => `<td class="small">${esc(cell(c, r[c]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 export async function openEvidence(ev, q = '') {
@@ -48,7 +58,12 @@ export async function openEvidence(ev, q = '') {
   $('#dclose').focus();
   const go = async () => {
     try {
-      if (ev.kind === 'doc') body.innerHTML = docBody(await api(`/api/evidence/doc?name=${encodeURIComponent(ev.filename)}&q=${encodeURIComponent(q || ev.text || '')}`, { timeout: 45000 }));
+      if (ev.kind === 'doc') {
+        const u = `/api/evidence/doc?name=${encodeURIComponent(ev.filename)}&q=${encodeURIComponent(q || ev.text || '')}`;
+        let d = await api(u, { timeout: 45000 });
+        if (!d.passages.length) d = await api(u, { timeout: 45000 });
+        body.innerHTML = docBody(d);
+      }
       else if (ev.kind === 'table') body.innerHTML = tableBody(await api(`/api/evidence/table?table=${encodeURIComponent(ev.table)}&ref=${encodeURIComponent(ev.text || '')}`, { timeout: 45000 }));
       else body.innerHTML = `<p>${esc(ev.text)}</p>`;
     } catch (e) { body.innerHTML = failure(e); $('#retry')?.addEventListener('click', go); }

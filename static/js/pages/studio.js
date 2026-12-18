@@ -12,7 +12,7 @@ export async function render(root) {
       <div class="card"><div class="card-h"><h3>Documents on the platform</h3></div><div class="card-b" style="padding-top:8px" id="docs">${loading(2, 36)}</div></div></div>
     <div class="card" style="min-height:420px"><div class="card-h"><div><h3 id="dt">Document</h3><div class="sub" id="ds">The QBR appears here as the platform writes it.</div></div><div class="row"><button class="btn sm" id="dl" disabled>Download markdown</button></div></div><div class="card-b"><div id="doc"><div class="state"><h3>No QBR drafted yet</h3><div>Press Draft the QBR to watch the pipeline run live.</div></div></div></div></div></div>`;
 
-  let ctl = null, md0 = '', idx = {}, total = 0, byid = {}, alive = true;
+  let held = null, ctl = null, md0 = '', idx = {}, total = 0, byid = {}, alive = true;
   try { await labelsReady(); const rows = await api('/api/catalogue', { timeout: 40000 }); byid = Object.fromEntries(rows.map((r) => [r.id, r])); } catch {}
   const cites = new Map();
   const normL = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -33,7 +33,15 @@ export async function render(root) {
   const drawSteps = () => { if (!Object.keys(state).length) return; $('#steps').innerHTML = stepDefs().map(([k, l], i) => { const s = state[k] || {}; return `<div class="stp ${s.st || ''}"><div class="b">${s.st === 'done' ? '&#10003;' : s.st === 'fail' ? '!' : i + 1}</div><div>${esc(s.label || l)}${s.note ? `<small>${esc(s.note)}</small>` : ''}</div></div>`; }).join(''); };
   const set = (k, st, note, label) => { state[k] = { st, note, label: label || state[k]?.label }; drawSteps(); };
 
-  function paintDoc(markdown) {
+  const advisory = (v) => {
+    const probs = (v && v.problems) || [];
+    const rev = (v && v.review) || [];
+    const bad = probs.length ? `<div class="state err" role="alert" style="margin:0 0 16px;text-align:left"><h3>This draft did not pass its quality checks</h3><ul style="margin:6px 0 0 18px">${probs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+    const good = rev.length ? `<details style="margin:18px 0 0"><summary class="small muted" style="cursor:pointer">Platform review: ${rev.length} suggestion${rev.length === 1 ? '' : 's'} on this draft</summary><ul class="small" style="margin:8px 0 0 18px">${rev.map((r) => `<li><b>${esc(r.section)}</b> (${esc(r.type)}, ${esc(r.importance)}): ${esc(r.note)}</li>`).join('')}</ul></details>` : '';
+    return { bad, good };
+  };
+
+  function paintDoc(markdown, v) {
     cites.clear();
     Object.keys(refTarget).forEach((k) => { refTarget[k] = undefined; });
     const linked = markdown.replace(/^\s*(\d+)\.\s+(\S+\.txt)\.?\s*$/gim, (_, n, fn) => {
@@ -42,7 +50,9 @@ export async function render(root) {
     });
     const html = md(tokenise(linked), { cite, resolve });
     const refs = [...cites.values()];
-    $('#doc').innerHTML = `<div class="doc md">${html}${refs.length ? `<h2>Sources</h2><ul style="list-style:none;padding:0">${refs.map((r) => `<li><b>${r.n}.</b> <a href="#/doc/${esc(r.filename || '')}">${esc(r.title)}</a></li>`).join('')}</ul>` : ''}</div>`;
+    const adv = advisory(v);
+    $('#doc').innerHTML = `${adv.bad}<div class="doc md">${html}${refs.length ? `<h2>Sources</h2><ul style="list-style:none;padding:0">${refs.map((r) => `<li><b>${r.n}.</b> <a href="#/doc/${esc(r.filename || '')}">${esc(r.title)}</a></li>`).join('')}</ul>` : ''}</div>`;
+    if (adv.good) $('#doc').insertAdjacentHTML('beforeend', adv.good);
     $$('#doc sup.cite').forEach((el) => { el.tabIndex = 0; el.setAttribute('role', 'link'); if (el.dataset.ref) el.title = `Open source ${el.dataset.ref}`; });
     md0 = markdown;
     $('#dl').disabled = false;
@@ -68,10 +78,18 @@ export async function render(root) {
           const k = `w${e.idx}`;
           if (e.status === 'start') { set(k, 'run', 'Searching the project and writing', `Write: ${e.title}`); startSection(e.idx, e.title); }
           else if (e.status === 'text') { idx[e.idx] = e.full || ''; const el = $(`#sec-${e.idx}`); if (el) { cites.clear(); el.innerHTML = md(tokenise(idx[e.idx]), { cite, resolve }); } }
-          else if (e.status === 'done') { set(k, 'done', `${e.n_citations || 0} citations`, `Write: ${e.title}`); finishSection(e.idx, e.markdown); }
+          else if (e.status === 'done') { set(k, (e.defects || []).length ? 'fail' : 'done', (e.defects || []).length ? `Needs attention: ${e.defects[0]}` : `${e.n_citations || 0} citations`, `Write: ${e.title}`); finishSection(e.idx, e.markdown); }
         } else if (e.step === 'review') set('review', e.status === 'done' ? 'done' : 'run', e.note);
         else if (e.step === 'build') set('build', e.status === 'done' ? 'done' : 'run', e.note);
-        else if (e.step === 'finish') { $('#ds').textContent = 'Assembled and exported by the platform'; paintDoc(e.markdown); }
+        else if (e.step === 'finish') {
+          if (e.status === 'attention') {
+            held = e;
+            $('#ds').textContent = 'Held back by the quality checks';
+            $('#doc').innerHTML = `<div class="state err" role="alert"><h3>This draft did not pass its quality checks</h3><div style="text-align:left;max-width:560px;margin:8px auto 0"><ul style="margin:0 0 0 18px">${(e.validation.problems || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${(e.validation.review || []).length ? `<p class="small muted" style="margin-top:10px">The platform's own review also made ${e.validation.review.length} suggestion${e.validation.review.length === 1 ? '' : 's'}; they show with the draft.</p>` : ''}</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" id="again2">Draft again</button><button class="btn" id="viewany">View anyway</button></div></div>`;
+            $('#again2')?.addEventListener('click', run);
+            $('#viewany')?.addEventListener('click', () => { $('#ds').textContent = 'Shown despite failing its quality checks'; paintDoc(held.markdown, held.validation); });
+          } else { $('#ds').textContent = 'Assembled and exported by the platform'; paintDoc(e.markdown, e.validation); }
+        }
         else if (e.step === 'error') { const run0 = Object.entries(state).find(([, v]) => v.st === 'run'); if (run0) set(run0[0], 'fail', e.note); throw new Error(e.note); }
       } });
     } catch (e) {
@@ -94,7 +112,7 @@ export async function render(root) {
   }
   $('#docs').addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-id]'); if (!b) return; b.disabled = true;
-    try { const r = await fetch(`/api/studio/docs/${b.dataset.id}/export`); if (!r.ok) throw new Error((await r.json()).error); $('#dt').textContent = 'Document'; $('#ds').textContent = 'Exported from the platform'; paintDoc(await r.text()); }
+    try { const r = await fetch(`/api/studio/docs/${b.dataset.id}/export`); if (!r.ok) throw new Error((await r.json()).error); $('#dt').textContent = 'Document'; $('#ds').textContent = 'Exported from the platform'; const txt = await r.text(); let v = null; try { const c = await fetch(`/api/studio/docs/${b.dataset.id}/check`); if (c.ok) v = await c.json(); } catch {} paintDoc(txt, v); }
     catch (err) { toast(err.message || 'Could not export that document', true); } finally { b.disabled = false; }
   });
   $('#dl').addEventListener('click', () => { const u = URL.createObjectURL(new Blob([md0], { type: 'text/markdown' })); const a = document.createElement('a'); a.href = u; a.download = 'beacon-qbr.md'; a.click(); URL.revokeObjectURL(u); });

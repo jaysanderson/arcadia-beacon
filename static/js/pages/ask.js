@@ -7,7 +7,7 @@ const STARTERS = [
   ['Content gap', 'Which objections do buyers raise in calls that none of our web or enablement content addresses?'],
   ['Competitor', 'What are buyers saying about Corvexa, and what has Corvexa changed recently?'],
   ['AI visibility', 'Which buying questions do AI assistants answer by citing Corvexa instead of Arcadia?'],
-  ['Pipeline', 'Which campaigns sourced the most pipeline for the money spent, and what did buyers in those deals say?'],
+  ['Pipeline', 'What did the Field Day Sydney summary say about pipeline sourced and what to improve?'],
   ['Lost deal', 'Why did Drayfield Capital choose a competitor?'],
 ];
 const KEY = 'beacon.ask.history.v1';
