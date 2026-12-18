@@ -112,7 +112,7 @@ export const fmtSecs = (ms) => (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + ' s';
 let cleaner = null;
 export const setCleaner = (fn) => { cleaner = fn; };
 export function md(src, opts = {}) {
-  const lines = (opts.raw || !cleaner ? String(src || '') : cleaner(src)).toString().replace(/\r\n?/g, '\n').split('\n');
+  const lines = (opts.raw || !cleaner ? String(src || '') : cleaner(src)).toString().replace(/\(?\/?projects\/[^\s)\]]+\)?/g, '').replace(/\r\n?/g, '\n').split('\n');
   const out = []; let list = false; let para = [];
   const inline = (t) => {
     let s = esc(t);
@@ -120,7 +120,26 @@ export function md(src, opts = {}) {
     s = s.replace(/\[([^\]\[]+)\]\((#\/[A-Za-z0-9\/_\-?=&.%]+)\)/g, '<a href="$2">$1</a>');
     s = s.replace(/\u27e6([\d,]+)\u27e7/g, (_, ns) => ns.split(',').map((n) => `<sup class="cite" data-n="${n}" title="Source ${n}">${n}</sup>`).join(''));
     s = s.replace(/\[\[(\d+)\]\(#reference-\d+\)\]/g, (_, n) => `<sup class="cite" data-ref="${n}" title="Reference ${n}">${n}</sup>`);
-    if (opts.cite) s = s.replace(/\[(resource-[0-9a-f]{32}(?:,\s*resource-[0-9a-f]{32})*)\]/g, (_, ids) => ids.split(/,\s*/).map((rid) => { const c = opts.cite(rid); return c ? `<sup class="cite" data-rid="${rid}" title="${esc(c.title)}">${c.n}</sup>` : ''; }).join(''));
+    if (opts.cite) {
+      s = s.replace(/\[resource-[^\]]*$/, '');
+      if (opts.resolve) s = s.replace(/\[source:\s*([^\]]*?)(?:,\s*chunk_id:\s*(\d+))?\]/g, (_, label, ch) => {
+        const rid = opts.resolve(label); if (!rid) return '';
+        const c = opts.cite(rid);
+        return c ? `<sup class="cite" data-rid="${rid}"${ch ? ` data-chunk="${ch}"` : ''} title="${esc(c.title)}${ch ? ` - clause ${ch}` : ''}">${c.n}</sup>` : '';
+      });
+      s = s.replace(/\[(resource-[0-9a-f]{32}[^\]]*)\]/g, (_, body) => {
+        const seen = new Set();
+        return body.split(/\s*;\s*/).map((seg) => {
+          const m = seg.match(/resource-([0-9a-f]{32})(?:[^]*?chunk_id:\s*(\d+))?/);
+          if (!m) return '';
+          const rid = `resource-${m[1]}`, key = rid;
+          if (seen.has(key)) return '';
+          seen.add(key);
+          const c = opts.cite(rid);
+          return c ? `<sup class="cite" data-rid="${rid}"${m[2] ? ` data-chunk="${m[2]}"` : ''} title="${esc(c.title)}${m[2] ? ` - clause ${m[2]}` : ''}">${c.n}</sup>` : '';
+        }).join('');
+      });
+    }
     return s;
   };
   const flush = () => { if (para.length) { out.push(`<p>${inline(para.join(' '))}</p>`); para = []; } };

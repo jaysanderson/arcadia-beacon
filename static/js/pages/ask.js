@@ -52,7 +52,7 @@ export async function render(root, { q }) {
     const ans = $('#ans');
     try {
       await stream('/api/answer', { body: { query }, signal: ctl.signal, timeout: 100000, stall: 40000, onEvent: (e) => {
-        if (e.type === 'delta') { text += e.text; ans.innerHTML = md(text) + '<span class="cursor"></span>'; }
+        if (e.type === 'delta') { text = e.full != null ? e.full : text + (e.text || ''); ans.innerHTML = md(text) + '<span class="cursor"></span>'; }
         else if (e.type === 'sources') { sources = e; final = e.answer || text; }
         else if (e.type === 'error') throw new ApiError(e.error, 502);
       } });

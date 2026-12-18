@@ -1,0 +1,53 @@
+[
+ {
+  "name": "placeholder-path-liability",
+  "raw": "- Exclusive Distributor Agreement (LifeUSA/ Envision Health, Inc.)\n(/projects/project_id/datasets/dataset_id/resources/resource_id?chunk=chunk_id)\n- Blockchain Agreement (Arca Capital Management, LLC)(/projects/project_id/datasets/dataset_id/resources/resource_id?chunk=chunk_id) end",
+  "tokens": 0
+ },
+ {
+  "name": "real-path-paren-digit",
+  "raw": "Terms apply.3(/projects/abf9c3af-0bda-49f3-94de-65fd6502a0eb/datasets/fe631dfd/resources/resource-a91d37d399ab594995ba77fafd7f20c7?chunk=2) Next.",
+  "tokens": 1,
+  "rid": "a91d37d399ab594995ba77fafd7f20c7"
+ },
+ {
+  "name": "link-label-garbled-dataset",
+  "raw": "Racing must avoid conduct [GAINSCO, INC.](/projects/abf9c3af-0bda-49f3-94de-65fd6502a0eb/datasets/fe631dfd588849a8abfd7f20c7?chunk=5). Breaches allow termination.",
+  "tokens": 1,
+  "label": "GAINSCO, INC."
+ },
+ {
+  "name": "link-label-resource",
+  "raw": "See [resource-a91d37d399ab594995ba77fafd7f20c7](/projects/abf9/datasets/x/resources/resource-a91d37d399ab594995ba77fafd7f20c7?chunk=7) now.",
+  "tokens": 1,
+  "rid": "a91d37d399ab594995ba77fafd7f20c7"
+ },
+ {
+  "name": "link-no-slash",
+  "raw": "Cap [Arca Fund](projects/abf9c3af-0bda/datasets/fe631/resources/xyz?chunk=3) is set.",
+  "tokens": 1,
+  "label": "Arca Fund"
+ },
+ {
+  "name": "bare-path-no-parens",
+  "raw": "See /projects/abf9c3af-0bda-49f3-94de-65fd6502a0eb/datasets/fe631dfd588849a8abfd7f20c7/resources/abcdef0123456789?chunk=4 for detail.",
+  "tokens": 0
+ },
+ {
+  "name": "datasets-only",
+  "raw": "Source (datasets/fe631dfd588849a8abfd7f20c7/resources/abcdef0123456789) shows it.",
+  "tokens": 0
+ },
+ {
+  "name": "plain-prose-untouched",
+  "raw": "The projects in Q3 and the datasets of 2010 are fine (see Section 4).",
+  "tokens": 0,
+  "unchanged": true
+ },
+ {
+  "name": "studio-token-multi",
+  "raw": "A [resource-a91d37d399ab594995ba77fafd7f20c7, chunk_id: 4, Section 1; resource-a91d37d399ab594995ba77fafd7f20c7, chunk_id: 22, Section 14] B",
+  "tokens": 0,
+  "unchanged": true
+ }
+]

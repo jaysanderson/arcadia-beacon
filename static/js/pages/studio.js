@@ -15,8 +15,19 @@ export async function render(root) {
   let ctl = null, md0 = '', idx = {}, total = 0, byid = {}, alive = true;
   try { await labelsReady(); const rows = await api('/api/catalogue', { timeout: 40000 }); byid = Object.fromEntries(rows.map((r) => [r.id, r])); } catch {}
   const cites = new Map();
+  const normL = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const resolve = (label) => { const n = normL(label); if (n.length < 4) return null; const r = Object.values(byid).find((x) => normL(x.label) === n || normL(x.filename).startsWith(n) || (n.length >= 8 && normL(x.label).includes(n))); return r ? r.id : null; };
+  const FTOK = /\[?(?:documents?:\s*)?\b((?:DEMO|LOSS|REF|SF|EVT|SNAP|WEB|DOC)-[A-Za-z0-9_\-]*[A-Za-z0-9](?:\.txt)?)\]?/g;
+  const tokenise = (t) => String(t || '').replace(FTOK, (m, tok) => { const r = recFor(tok); return r ? `[${r.id}]` : m; });
   const cite = (rid) => { const c = byid[rid]; if (!cites.has(rid)) cites.set(rid, { n: cites.size + 1, title: c ? c.label : rid, id: rid, filename: c?.filename }); return cites.get(rid); };
 
+  const openCite = (el) => {
+    if (el.dataset.rid) { const r = byid[el.dataset.rid]; if (r) openEvidence({ kind: 'doc', filename: r.filename, label: r.label }, ''); return; }
+    const fn = refTarget[el.dataset.ref]; if (fn) openEvidence({ kind: 'doc', filename: fn, label: fn }, '');
+  };
+  $('#doc').addEventListener('click', (e) => { const el = e.target.closest('sup.cite[data-rid], sup.cite[data-ref]'); if (el) openCite(el); });
+  $('#doc').addEventListener('keydown', (e) => { const el = e.target.closest && e.target.closest('sup.cite'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCite(el); } });
+  const refTarget = {};
   const stepDefs = () => [['create', 'Create the document'], ['pin', 'Pin the model and read it back'], ['outline', 'Plan the sections'], ...Array.from({ length: total }, (_, i) => [`w${i}`, `Write section ${i + 1}`]), ['review', 'Review for consistency'], ['build', 'Build and export']];
   const state = {};
   const drawSteps = () => { if (!Object.keys(state).length) return; $('#steps').innerHTML = stepDefs().map(([k, l], i) => { const s = state[k] || {}; return `<div class="stp ${s.st || ''}"><div class="b">${s.st === 'done' ? '&#10003;' : s.st === 'fail' ? '!' : i + 1}</div><div>${esc(s.label || l)}${s.note ? `<small>${esc(s.note)}</small>` : ''}</div></div>`; }).join(''); };
@@ -24,19 +35,15 @@ export async function render(root) {
 
   function paintDoc(markdown) {
     cites.clear();
-    const refTarget = {};
+    Object.keys(refTarget).forEach((k) => { refTarget[k] = undefined; });
     const linked = markdown.replace(/^\s*(\d+)\.\s+(\S+\.txt)\.?\s*$/gim, (_, n, fn) => {
       const c = recFor(fn); if (c) refTarget[n] = c.filename;
       return c ? `${n}. [${labelFor(fn)}](#/doc/${c.filename})` : `${n}. ${labelFor(fn)}`;
     });
-    const html = md(linked, { cite });
+    const html = md(tokenise(linked), { cite, resolve });
     const refs = [...cites.values()];
-    $('#doc').innerHTML = `<div class="doc md">${html}${refs.length && !/## References/.test(markdown) ? `<h2>Sources</h2><ul style="list-style:none;padding:0">${refs.map((r) => `<li><sup class="cite">${r.n}</sup> <a href="#/doc/${esc(r.filename || '')}">${esc(r.title)}</a></li>`).join('')}</ul>` : ''}</div>`;
-    $$('#doc sup.cite[data-rid]').forEach((el) => { el.tabIndex = 0; el.addEventListener('click', () => { const r = byid[el.dataset.rid]; if (r) openEvidence({ kind: 'doc', filename: r.filename, label: r.label }, ''); }); });
-    $$('#doc sup.cite[data-ref]').forEach((el) => {
-      const fn = refTarget[el.dataset.ref]; if (!fn) return;
-      el.tabIndex = 0; el.title = `Open source ${el.dataset.ref}`; el.addEventListener('click', () => openEvidence({ kind: 'doc', filename: fn, label: fn }, ''));
-    });
+    $('#doc').innerHTML = `<div class="doc md">${html}${refs.length ? `<h2>Sources</h2><ul style="list-style:none;padding:0">${refs.map((r) => `<li><b>${r.n}.</b> <a href="#/doc/${esc(r.filename || '')}">${esc(r.title)}</a></li>`).join('')}</ul>` : ''}</div>`;
+    $$('#doc sup.cite').forEach((el) => { el.tabIndex = 0; el.setAttribute('role', 'link'); if (el.dataset.ref) el.title = `Open source ${el.dataset.ref}`; });
     md0 = markdown;
     $('#dl').disabled = false;
   }
@@ -60,7 +67,7 @@ export async function render(root) {
         } else if (e.step === 'write') {
           const k = `w${e.idx}`;
           if (e.status === 'start') { set(k, 'run', 'Searching the project and writing', `Write: ${e.title}`); startSection(e.idx, e.title); }
-          else if (e.status === 'text') { idx[e.idx] = e.full || ''; const el = $(`#sec-${e.idx}`); if (el) { cites.clear(); el.innerHTML = md(idx[e.idx], { cite }); } }
+          else if (e.status === 'text') { idx[e.idx] = e.full || ''; const el = $(`#sec-${e.idx}`); if (el) { cites.clear(); el.innerHTML = md(tokenise(idx[e.idx]), { cite, resolve }); } }
           else if (e.status === 'done') { set(k, 'done', `${e.n_citations || 0} citations`, `Write: ${e.title}`); finishSection(e.idx, e.markdown); }
         } else if (e.step === 'review') set('review', e.status === 'done' ? 'done' : 'run', e.note);
         else if (e.step === 'build') set('build', e.status === 'done' ? 'done' : 'run', e.note);
@@ -75,8 +82,8 @@ export async function render(root) {
     } finally { $('#go').disabled = false; loadDocs(); }
   }
   const showPlan = (secs) => { $('#doc').innerHTML = `<div class="doc md"><h3>Outline planned by the platform</h3>${secs.map((s, i) => `<div style="padding:10px 0;border-bottom:1px solid var(--line-2)"><b>${i + 1}. ${esc(s.title)}</b><div class="small muted">${esc(s.purpose || '')}</div></div>`).join('')}<div id="live"></div></div>`; };
-  const startSection = (i, title) => { $('#live')?.insertAdjacentHTML('beforeend', `<h3 style="margin-top:18px">${i + 1}. ${esc(title)}</h3><div class="md streamtxt" id="sec-${i}"></div>`); };
-  const finishSection = (i, markdown) => { const el = $(`#sec-${i}`); if (el) { cites.clear(); el.outerHTML = `<div class="md" id="sec-${i}">${md(markdown, { cite })}</div>`; } };
+  const startSection = (i, title) => { const ex = $(`#sec-${i}`); if (ex) { ex.innerHTML = ''; return; } $('#live')?.insertAdjacentHTML('beforeend', `<h3 style="margin-top:18px">${i + 1}. ${esc(title)}</h3><div class="md streamtxt" id="sec-${i}"></div>`); };
+  const finishSection = (i, markdown) => { const el = $(`#sec-${i}`); if (el) { cites.clear(); el.outerHTML = `<div class="md" id="sec-${i}">${md(tokenise(markdown), { cite, resolve })}</div>`; } };
 
   async function loadDocs() {
     if (!alive) return;

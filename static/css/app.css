@@ -211,7 +211,7 @@ sup.cite:hover{background:var(--brass)}
 .md h1{font:600 26px var(--serif);margin:.2em 0 .6em}.md h2{font:600 20px var(--serif);margin:1.3em 0 .5em}.md h3{font:600 16px var(--sans);margin:1.1em 0 .4em}
 .md p{line-height:1.75;margin:0 0 .9em}.md ul{padding-left:22px}.md li{margin:.3em 0;line-height:1.65}
 .md sup.cite{background:var(--brass)}
-.doc{max-height:640px;overflow:auto;padding-right:8px}
+.doc{padding-right:8px}
 .streamtxt{font-size:14px;line-height:1.7;color:#27313f}
 
 /* intake */

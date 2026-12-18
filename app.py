@@ -22,6 +22,7 @@ from fastapi import FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
+import clean  # noqa: E402
 import docs  # noqa: E402
 import meter  # noqa: E402
 import pdp  # noqa: E402
@@ -247,7 +248,7 @@ async def board() -> dict[str, Any]:
         cw = {"high": 3, "medium": 2, "low": 1}
         cards.sort(key=lambda c: (cw.get(c["confidence"], 0) >= 2, c["value_aud"], cw.get(c["confidence"], 0)), reverse=True)
         return {
-            "insights": cards, "state": "ok", "agent_id": aid,
+            "insights": clean.scrub_any(cards), "state": "ok", "agent_id": aid,
             "run": {"id": x["id"], "started": run["started"], "finished": run["finished"], "usage": run["usage"], "steps": len(run["steps"])},
         }
     return {"insights": [], "run": None, "state": "no-run", "agent_id": aid}
@@ -332,6 +333,7 @@ async def answer(request: Request) -> StreamingResponse:
     async def gen() -> AsyncIterator[bytes]:
         t0 = time.time()
         yield _sse({"type": "start", "model": pdp.PIN_MODEL})
+        raw = ""
         try:
             async for e in pdp.sse(
                 "POST", f"{pdp.PROJ}/ask",
@@ -339,19 +341,21 @@ async def answer(request: Request) -> StreamingResponse:
             ):
                 t = e.get("type")
                 if t == "answer":
-                    yield _sse({"type": "delta", "text": e.get("text", "")})
+                    raw += e.get("text", "")
+                    yield _sse({"type": "delta", "full": clean.scrub(raw, partial=True)})
                 elif t == "sources":
                     r = e.get("response") or {}
+                    answer_text, remap = clean.scrub_mapped(r.get("answer") or "")
                     srcs = []
                     for i, s in enumerate(r.get("sources", [])):
                         srcs.append({
                             "n": i + 1, "resource_id": s.get("resource_id"), "chunk_id": s.get("chunk_id"),
-                            "text": (s.get("text") or "")[:1400], "spans": s.get("citations") or [],
+                            "text": (s.get("text") or "")[:1400], "spans": [[remap(int(x)) for x in sp] for sp in (s.get("citations") or []) if isinstance(sp, (list, tuple))],
                             "rerank": s.get("rerank_score"), **docs.brief(cat, s.get("resource_id", "")),
                         })
                     echo = r.get("model")
                     yield _sse({
-                        "type": "sources", "answer": r.get("answer"), "sources": srcs, "model_echo": echo,
+                        "type": "sources", "answer": answer_text, "sources": srcs, "model_echo": echo,
                         "model_ok": echo in (None, pdp.PIN_MODEL), "ms": int((time.time() - t0) * 1000),
                     })
                 elif t == "done":
@@ -686,8 +690,7 @@ async def agent_run(agent_id: str, run_id: str) -> dict[str, Any]:
     if not re.match(r"^[0-9a-f]{32}$", run_id) or not re.match(r"^[0-9a-f]{32}$", agent_id):
         raise HTTPException(404, "Unknown run")
     run = await pdp.get_json(f"{pdp.PROJ}/agents/{agent_id}/runs/{run_id}")
-    return _condense(run)
-
+    return clean.scrub_any(_condense(run))
 
 
 # ---------- writing studio ----------

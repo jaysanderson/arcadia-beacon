@@ -12,8 +12,15 @@ export const labelFor = (name) => {
 };
 export const recFor = (name) => byStem.get(stemOf(name));
 
+const KEEP = new Set(['LLC', 'LP', 'LLP', 'LTD', 'USA', 'US', 'AG', 'PLC', 'II', 'III', 'IV', 'AUD', 'SQL', 'GA', 'ROI', 'QBR', 'CMP', 'AI', 'LLM']);
+const smartCase = (n) => n.toLowerCase().split(/(\s+)/).map((w) => { const u = w.toUpperCase().replace(/[,.]$/, ''); if (KEEP.has(u)) return w.toUpperCase(); if (/^(of|and|the|for|to|a|an)$/.test(w)) return w; if (/^inc\.?,?$/i.test(w)) return w.charAt(0).toUpperCase() + w.slice(1); return w.replace(/(^|[(\/\-])([a-z])/g, (_, a, b) => a + b.toUpperCase()); }).join('');
+const CAPS_RE = /(?<![A-Za-z0-9\-_])[A-Z][A-Z&'.]+(?:,?[ \t]+[A-Z][A-Z&'.]+){2,}(?![a-z0-9\-_])[,.]?/g;
+const DOUBLE_RE = /\b([A-Z][\w'&]*(?: [A-Z][\w'&]*){0,6}) (?:(?:from|of|in|under|to|with|per|and|between) |\()\1 \(/g;
+
 export function clean(text) {
-  let s = String(text || '').replace(TOKEN, (_, tok) => labelFor(tok));
+  let s = String(text || '').replace(/\(?\/?projects\/[^\s)\]]+\)?/g, '').replace(TOKEN, (_, tok) => labelFor(tok));
+  s = s.replace(DOUBLE_RE, '$1 (');
+  s = s.replace(CAPS_RE, (run) => (/[a-z]/.test(run) || /^(?:\b[A-Z]{1,2}\b[.,]?\s*)+$/.test(run) || /^(?:[A-Z]{2,5}\s+)*(?:AUD|SQL)/.test(run) ? run : smartCase(run.replace(/[,.]$/, '')) + (/[,.]$/.test(run) ? run.slice(-1) : '')));
   s = s.replace(/\b[a-z]+(?:_[a-z]+)+\b/g, (w) => w.replace(/_/g, ' '));
   return s;
 }

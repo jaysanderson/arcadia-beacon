@@ -14,6 +14,8 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+import clean
+import docs
 import pdp
 
 MAX_SECTIONS = 4
@@ -33,17 +35,16 @@ JOBS: dict[str, dict[str, Any]] = {}
 _running: str | None = None
 
 
-_PATH_CITE = re.compile(r"\d*\(/projects/[^)]*?(resource-[0-9a-f]{32})[^)]*\)")
-
-
 def sanitise(text: str, partial: bool = False) -> str:
-    """Turn platform citation paths into [resource-id] tokens; the browser never receives platform URL structure."""
-    out = _PATH_CITE.sub(lambda m: f"[{m.group(1)}]", text or "")
-    if partial:
-        k = out.rfind("(")
-        if k != -1 and ")" not in out[k:] and ("/projects/".startswith(out[k + 1 :]) or out[k + 1 :].startswith("/projects")):
-            out = out[:k].rstrip("0123456789")
-    return out
+    """Every platform path is removed or turned into a [resource-id] token; the browser never receives platform URL structure."""
+    return clean.scrub(text, tokens=True, partial=partial)
+
+
+async def canon(markdown: str) -> str:
+    """One canonical citation form: reference-style markers resolve to [resource-id] tokens, or fall back to plain text."""
+    cat = await docs.load()
+    files = {clean._norm(re.sub(r"\.txt$", "", r["filename"], flags=re.I)): r["id"] for r in cat["by_id"].values()}
+    return clean.canon_doc(sanitise(markdown), files)
 
 
 def _ev(job: dict, **kw: Any) -> None:
@@ -107,14 +108,22 @@ async def _run(job: dict) -> None:
             sid = s["id"]
             _ev(job, step="write", status="start", idx=i, total=len(secs), title=s["title"])
             raw = ""
-            async for e in pdp.sse("POST", f"{W}/{wid}/sections/{sid}:generate", body={"search_limit": 8}, timeout=120):
-                if e.get("type") == "text":
-                    raw += e.get("text", "")
-                    _ev(job, step="write", status="text", idx=i, full=sanitise(raw, partial=True))
+            for attempt in (1, 2):
+                raw = ""
+                try:
+                    async for e in pdp.sse("POST", f"{W}/{wid}/sections/{sid}:generate", body={"search_limit": 8}, timeout=120):
+                        if e.get("type") == "text":
+                            raw += e.get("text", "")
+                            _ev(job, step="write", status="text", idx=i, full=sanitise(raw, partial=True))
+                    break
+                except pdp.PDPError as err:
+                    if attempt == 2 or err.status not in (502, 504):
+                        raise
+                    _ev(job, step="write", status="start", idx=i, total=len(secs), title=s["title"])
             full = await pdp.get_json(f"{W}/{wid}/sections/{sid}")
             _ev(
                 job, step="write", status="done", idx=i, total=len(secs), title=s["title"],
-                markdown=sanitise(full.get("content_markdown", "")), n_citations=len(full.get("citations", [])),
+                markdown=await canon(full.get("content_markdown", "")), n_citations=len(full.get("citations", [])),
             )
 
         _ev(job, step="review", status="running", note="Platform is reviewing for consistency and duplication")
@@ -132,7 +141,7 @@ async def _run(job: dict) -> None:
         b = await pdp.post_json(f"{W}/{wid}/builds", {}, timeout=30)
         await _poll(f"{W}/{wid}/builds/{b['id']}", {"complete", "failed", "error"}, tries=30)
         r = await pdp.call("POST", f"{W}/{wid}/builds/{b['id']}:export", params={"format": "markdown"}, timeout=60)
-        job["export"] = sanitise(r.text)
+        job["export"] = await canon(r.text)
         job["build_id"] = b["id"]
         _ev(job, step="build", status="done", note="Built and exported as markdown", chars=len(r.text))
         job["status"] = "done"
@@ -168,14 +177,15 @@ def safe_md_to_blocks(md: str) -> str:
 
 
 async def list_docs() -> list[dict[str, Any]]:
-    docs = (await pdp.get_json(f"{pdp.PROJ}/writing")).get("data", [])
+    docs_ = (await pdp.get_json(f"{pdp.PROJ}/writing")).get("data", [])
     return [
         {
             "id": d["id"], "title": d["title"], "model_id": d.get("model_id"),
             "updated": d.get("updated_datetime"), "status": d.get("status"),
             "ours": d["title"].startswith(TITLE_PREFIX),
         }
-        for d in docs
+        for d in docs_
+        if d.get("status") == "finished"
     ]
 
 
@@ -187,4 +197,4 @@ async def export_doc(wid: str) -> str:
     r = await pdp.call(
         "POST", f"{pdp.PROJ}/writing/{wid}/builds/{done[-1]['id']}:export", params={"format": "markdown"}, timeout=60
     )
-    return sanitise(r.text)
+    return await canon(r.text)
