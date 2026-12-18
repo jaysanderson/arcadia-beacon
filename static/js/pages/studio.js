@@ -5,7 +5,7 @@ import { openEvidence } from '../evidence.js';
 export async function render(root) {
   root.innerHTML = `<div class="page-head"><div><div class="eyebrow">Automate</div><h1>QBR studio</h1><p>Have the platform plan, write, review and assemble the quarterly marketing review from your campaigns, calls, content and AI-visibility data, with every claim cited back to its source.</p></div></div>
     <div class="grid g-main-l"><div class="stack" style="align-self:start"><div class="card"><div class="card-b"><h3 style="font:600 16px var(--sans);margin-bottom:6px">Quarterly business review</h3>
-      <p class="small muted">Campaign return on spend, what buyers said in calls against what the content says, and AI visibility against Corvexa, written as a four-section document. Takes about two to three minutes.</p>
+      <p class="small muted">Campaign return on spend, what buyers said in calls against what the content says, and AI visibility against Corvexa, written as a four-section document. Takes about eight to ten minutes, most of it the platform's own review pass.</p>
       <button class="btn primary" id="go" style="width:100%">Draft the QBR</button>
       <p class="xs muted" style="margin:10px 0 0">Cost on the cheapest model tier: one outline, four sections, one review and one build, a few US cents in total. The document's model is pinned and read back before anything is generated.</p></div></div>
       <div class="card"><div class="card-h"><h3>Progress</h3></div><div class="card-b"><div class="stepper" id="steps"><div class="small muted">Nothing running.</div></div></div></div>

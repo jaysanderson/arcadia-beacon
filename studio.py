@@ -49,7 +49,22 @@ async def canon(markdown: str) -> str:
     """One canonical citation form: reference-style markers resolve to [resource-id] tokens, or fall back to plain text."""
     cat = await docs.load()
     files = {clean._norm(re.sub(r"\.txt$", "", r["filename"], flags=re.I)): r["id"] for r in cat["by_id"].values()}
-    return clean.canon_doc(sanitise(markdown), files)
+    out = clean.canon_doc(sanitise(markdown), files)
+    return drop_unknown(out, set(cat["by_id"]))
+
+
+_ITEM = re.compile(r"\s*(resource-[0-9a-f]{8,32})(?:\s*,?\s*chunk_id:?\s*\d+)?\s*,?")
+
+
+def drop_unknown(text: str, known: set[str]) -> str:
+    """A model sometimes cites a dataset id as if it were a resource. Citations that resolve to nothing in the project are removed."""
+    def fix(m: re.Match[str]) -> str:
+        inner = m.group(1)
+        if not _ITEM.match(inner):
+            return m.group(0)
+        kept = [it.group(0).strip().rstrip(",") for it in _ITEM.finditer(inner) if it.group(1) in known]
+        return f"[{', '.join(kept)}]" if kept else ""
+    return re.sub(r"\[((?:\s*resource-[0-9a-f]{8,32}(?:\s*,?\s*chunk_id:?\s*\d+)?\s*,?)+)\]", fix, text)
 
 
 def _ev(job: dict, **kw: Any) -> None:

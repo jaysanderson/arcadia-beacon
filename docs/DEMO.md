@@ -19,7 +19,7 @@ calls, content, market signals). Here is one platform reading both, and an agent
 | 4:40 | How this works | Open the reveal. | "The key never touches the browser. Everything synthetic is labelled." | Live tool list from the project's own tool server. |
 
 **Optional:** press "Run the insight agent now" on the Action board (about 45 seconds, under one US cent). The board
-refreshes from the new run. The QBR studio takes about three minutes; start it first if you want it finished by the close.
+refreshes from the new run. The QBR studio takes about eight to ten minutes (the platform review pass is most of it); start it first if you want it finished by the close.
 
 ## Per-gesture cost (all on gemini-2.5-flash-lite, pinned and read back)
 | Gesture | Model calls | Cost | Cap on the shared demo |
