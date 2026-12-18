@@ -361,3 +361,14 @@ sup.cite:hover{background:var(--brass)}
 
 .vbars .c span{white-space:normal;max-width:100%;overflow-wrap:anywhere}
 @media (max-width:820px){.vbars .c span{font-size:10px}}
+
+.kv{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px}.kv div{min-width:0}.kv dt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}.kv dd{margin:2px 0 0;font-size:13.5px;color:var(--ink);overflow-wrap:anywhere}
+.src .ex.kvbox{max-height:none}
+
+.gbars{display:flex;gap:22px;align-items:flex-end;justify-content:space-around;min-height:150px;padding-top:12px}.gbars .gb{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;min-width:0}.gbars-bars{display:flex;gap:8px;align-items:flex-end;height:110px}.gbar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;width:30px}.gbar b{font-size:13px}.gbar i{display:block;width:100%;border-radius:4px 4px 0 0}.gb span{font-size:11.5px;text-align:center;color:var(--muted);line-height:1.25}
+.legend.lrow{flex-direction:row;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin-top:10px}
+.evnote{display:inline-block;font-size:12.5px;color:var(--muted);padding:5px 2px;max-width:100%}
+
+@media (max-width:820px){.card-b:has(>.t),.card-b:has(>.tablewrap),.arch,.svgbox{background:linear-gradient(90deg,#fff 30%,rgba(255,255,255,0)) left/36px 100% no-repeat local,linear-gradient(90deg,rgba(255,255,255,0),#fff 70%) right/36px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(15,27,45,.22),rgba(15,27,45,0)) left/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(15,27,45,.22),rgba(15,27,45,0)) right/12px 100% no-repeat scroll;background-color:#fff}.card-b:has(>.t),.card-b:has(>.tablewrap){overflow-x:auto}.card-b>.t{min-width:560px}.tablewrap table.t{min-width:560px}}
+.vbars .c span{overflow-wrap:normal;word-break:normal;hyphens:none;font-size:10.5px}
+#charts{align-items:stretch}#charts>.card{display:flex;flex-direction:column}#charts>.card>.card-b{flex:1;display:flex;flex-direction:column;justify-content:center}

@@ -20,14 +20,19 @@ import pdp
 
 MAX_SECTIONS = 4
 TOPIC = (
-    "Quarterly business review of Arcadia Software's Q4 2026 marketing: which campaigns produced pipeline against spend, "
-    "what buyers objected to in demo calls versus what the web and enablement content says, how often AI assistants "
-    "cite Arcadia versus its competitor Corvexa, and the actions recommended for next quarter. "
-    "Each section names specific campaigns, calls or content pieces."
+    "Quarterly business review of Arcadia Software's Q4 2026 marketing, in exactly four sections scoped to what the project's "
+    "documents say: (1) buyer objections raised in demo and loss calls, from the call transcripts; "
+    "(2) field event return and pipeline, from the event summary document; "
+    "(3) AI assistant visibility, Arcadia versus its competitor Corvexa, from the answer snapshot documents; "
+    "(4) content gaps and recommended actions for next quarter, from the content documents."
 )
 STEERING = (
-    "Plain Australian English, no em dashes. Exactly four top-level sections, no sub-sections. "
-    "Ground every claim in the project's documents and cite them. Each section under 120 words."
+    "Plain Australian English, no em dashes. Exactly four top-level sections, no sub-sections. Each section under 120 words. "
+    "HARD GROUNDING RULES: use ONLY facts, numbers, account names, campaign names and content titles that appear in the retrieved "
+    "project passages. The only companies that exist are Arcadia Software, its competitor Corvexa, and the customer accounts present "
+    "in the project data. NEVER introduce an example company, person, statistic or anecdote from outside the retrieved passages - "
+    "no illustrative, hypothetical or 'such as' names from general knowledge. If the retrieved passages do not support a point, "
+    "write 'the data does not cover this' rather than inventing. Every named account, campaign or document must be traceable to a cited source."
 )
 TITLE_PREFIX = "Beacon QBR draft"
 

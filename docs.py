@@ -12,6 +12,7 @@ from datetime import date
 from typing import Any
 
 import pdp
+from config import T
 
 _MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 _KEEP = {"corvexa": "Corvexa", "arcadia": "Arcadia", "llm": "LLM", "sf": "SF", "ga": "GA"}
@@ -26,6 +27,7 @@ def _dmy(y: str, m: str, d: str) -> str:
 
 
 KINDS = {
+    "record": "Structured record",
     "demo": "Demo call", "loss": "Loss review", "reference": "Reference call", "scout": "Scout finding",
     "event": "Event summary", "web": "Web page", "enablement": "Enablement", "snapshot": "LLM answer snapshot",
 }
@@ -56,7 +58,45 @@ def classify(filename: str) -> dict[str, Any]:
     m = re.match(r"^DOC-(.+)$", stem)
     if m:
         return {"kind": "enablement", "date": None, "label": f"Enablement - {_title(m.group(1))}"}
+    if re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.json)?$", stem, re.I):
+        return {"kind": "record", "date": None, "label": "Structured record"}
     return {"kind": "other", "date": None, "label": _title(stem)}
+
+
+_FRONT = re.compile(r"^\s*SYNTHETIC\b.{0,900}?---\s*", re.S)
+
+
+def tidy(text: str) -> str:
+    """Drop the synthetic-corpus header block ("SYNTHETIC SCOUT FINDING ... Finding ID ... ---") so readers see the content."""
+    t = text or ""
+    m = _FRONT.match(t)
+    if m:
+        t = t[m.end():]
+        t = re.sub(r"^\s*(SUMMARY|WHAT HAPPENED)\s+", "", t)
+    return t.strip()
+
+
+async def _record_labels() -> dict[str, str]:
+    """Human labels for the structured-data rows, read from the typed tables themselves."""
+    out: dict[str, str] = {}
+    specs = [
+        ("campaigns", "campaign_id, campaign_name", lambda r: f"Campaign {r['campaign_id']} - {r['campaign_name']}"),
+        ("opportunities", "opp_id, account_name, stage", lambda r: f"Opportunity {r['opp_id']} - {r['account_name']}"),
+        ("llm_visibility", "question_category, probe_date, llm_name", lambda r: f"AI answer probe - {str(r['question_category']).replace('_', ' ')} ({_probe_date(r['probe_date'])}, {r['llm_name']})"),
+        ("web_analytics", "landing_page, week_start", lambda r: f"Web analytics - {r['landing_page']} (week of {_probe_date(r['week_start'])})"),
+    ]
+    for key, cols, fmt in specs:
+        try:
+            for r in await pdp.sql(f"SELECT _resource_id, {cols} FROM {T[key]} LIMIT 100"):
+                out[r["_resource_id"]] = fmt(r)
+        except Exception:
+            continue
+    return out
+
+
+def _probe_date(v: Any) -> str:
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", str(v or ""))
+    return _dmy(m.group(1), m.group(2), m.group(3)) if m else str(v or "")
 
 
 _cache: dict[str, Any] = {"at": 0.0, "by_name": {}, "by_id": {}}
@@ -73,6 +113,11 @@ async def load(force: bool = False) -> dict[str, Any]:
         by_name[r["filename"].lower()] = rec
         by_name[re.sub(r"\.txt$", "", r["filename"], flags=re.I).lower()] = rec
         by_id[r["id"]] = rec
+    if any(r["kind"] == "record" for r in by_id.values()):
+        labels = await _record_labels()
+        for rid, rec in by_id.items():
+            if rec["kind"] == "record" and rid in labels:
+                rec["label"] = labels[rid]
     _cache.update(at=time.time(), by_name=by_name, by_id=by_id)
     return _cache
 

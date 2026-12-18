@@ -1,4 +1,4 @@
-import { $, $$, esc, md, stream, ApiError, trunc, fmtSecs } from '../lib.js';
+import { $, $$, esc, md, stream, ApiError, trunc, fmtSecs, factsCard } from '../lib.js';
 import { openEvidence } from '../evidence.js';
 import { labelsReady } from '../labels.js';
 
@@ -29,7 +29,7 @@ const strength = (r) => (r == null ? ['Retrieved', ''] : r >= 0.55 ? ['Strong ma
 
 export async function render(root, { q }) {
   await labelsReady();
-  root.innerHTML = `<div class="page-head"><div><div class="eyebrow">Work</div><h1>Ask across everything</h1><p>Plain-language questions answered across call transcripts, web and enablement content, market findings and AI answer snapshots, with every claim tied to the passage it came from.</p></div></div>
+  root.innerHTML = `<div class="page-head"><div><div class="eyebrow">Investigate</div><h1>Ask across everything</h1><p>Plain-language questions answered across call transcripts, web and enablement content, market findings and AI answer snapshots, with every claim tied to the passage it came from.</p></div></div>
     <div class="grid g-main-l"><div class="card" style="align-self:start"><div class="card-h"><h3>Recent questions</h3></div><div class="card-b hist" id="hist"></div></div>
     <div class="stack"><div class="card"><div class="card-b"><form class="askbar" id="f"><div style="flex:1"><label class="lbl" for="qi">Your question</label><textarea id="qi" maxlength="400" rows="1" placeholder="Ask about objections, campaigns, competitors or AI visibility" required></textarea></div>
       <button class="btn primary" id="go" style="height:52px;padding:0 22px">Ask</button><button class="btn" id="stop" type="button" style="height:52px;display:none">Stop</button></form>
@@ -69,7 +69,7 @@ export async function render(root, { q }) {
     $('#ans').innerHTML = md(annotate(text, srcs));
     const cited = srcs.filter((x) => (x.spans || []).length).length;
     $('#meta').innerHTML = `<span>Answered in ${fmtSecs(ms)}</span><span>${srcs.length} passages retrieved, ${cited} cited</span><span><a href="#/">What would you do about this? See the Action board</a></span>${s?.model_ok === false ? `<span class="chip red">Model mismatch: platform used ${esc(s.model_echo)}</span>` : `<span class="chip green">Model pinned: ${esc(s?.model_echo || 'gemini-2.5-flash-lite')}</span>`}`;
-    $('#srcs').innerHTML = srcs.length ? `<div class="card" style="margin-top:18px"><div class="card-h"><div><h3>Sources</h3><div class="sub">Select a number in the answer to jump to its source. Open any source to read the passage and the facts extracted from it.</div></div></div><div class="card-b"><div class="stack" style="gap:12px">${srcs.map((x) => { const [lab, cls] = strength(x.rerank); const cit = (x.spans || []).length; return `<div class="src" id="src-${x.n}" style="${cit ? '' : 'opacity:.72'}"><div class="row" style="justify-content:space-between"><div><span class="nn">${x.n}</span><b>${esc(x.title)}</b> <span class="muted small">${esc(trunc(x.ref, 54))}</span></div><div class="row"><span class="chip ${cls}">${lab}</span>${cit ? '' : '<span class="chip">Retrieved, not cited</span>'}</div></div><div class="ex">${esc(x.text.trim())}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-open="${esc(x.filename)}" data-q="${esc(x.text.trim().slice(0, 160))}">Read in context &rarr;</button></div></div>`; }).join('')}</div></div></div>` : '';
+    $('#srcs').innerHTML = srcs.length ? `<div class="card" style="margin-top:18px"><div class="card-h"><div><h3>Sources</h3><div class="sub">Select a number in the answer to jump to its source. Open any source to read the passage and the facts extracted from it.</div></div></div><div class="card-b"><div class="stack" style="gap:12px">${srcs.map((x) => { const [lab, cls] = strength(x.rerank); const cit = (x.spans || []).length; return `<div class="src" id="src-${x.n}" style="${cit ? '' : 'opacity:.72'}"><div class="row" style="justify-content:space-between"><div><span class="nn">${x.n}</span><b>${esc(x.title)}</b> <span class="muted small">${esc(trunc(x.ref, 54))}</span></div><div class="row"><span class="chip ${cls}">${lab}</span>${cit ? '' : '<span class="chip">Retrieved, not cited</span>'}</div></div><div class="ex ${factsCard(x.text) ? 'kvbox' : ''}">${factsCard(x.text) || esc(x.text.trim())}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-open="${esc(x.filename)}" data-q="${esc(x.text.trim().slice(0, 160))}">Read in context &rarr;</button></div></div>`; }).join('')}</div></div></div>` : '';
   }
 
   out.addEventListener('click', (e) => {

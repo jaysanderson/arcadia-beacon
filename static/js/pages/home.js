@@ -1,5 +1,5 @@
 import { $, $$, api, esc, failure, loading, trunc } from '../lib.js';
-import { money, moneyShort, human } from '../data.js';
+import { money, moneyShort, human, KIND_ICON } from '../data.js';
 import { labelsReady, clean } from '../labels.js';
 import { wireEvidence } from '../evidence.js';
 import { pollRun } from '../agentpanel.js';
@@ -56,7 +56,7 @@ export async function render(root) {
           <div><div class="xs muted lbl2">Why it is worth doing</div><p>${esc(clean(c.value_rationale || 'No value rationale was returned.'))}</p></div>
         </div>
         <div class="xs muted lbl2" style="margin-top:12px">Evidence (select to read it)</div>
-        <div class="evs">${(c.evidence || []).map((e, j) => `<button class="evchip ${e.kind}" data-ev="${c.key}:${j}" title="${esc(e.text || '')}">${e.kind === 'doc' ? '&#9776; ' : e.kind === 'table' ? '&#9638; ' : ''}${esc(trunc(e.label, 56))}</button>`).join('') || '<span class="small muted">The agent returned no evidence references for this finding.</span>'}</div>
+        <div class="evs">${(c.evidence || []).map((e, j) => e.kind === 'note' ? `<span class="evnote">${esc(trunc(e.label, 120))}</span>` : `<button class="evchip ${e.kind}" data-ev="${c.key}:${j}" title="${esc(e.kind === 'doc' ? 'Open the source' : 'Open the rows')}">${e.kind === 'doc' ? (KIND_ICON[e.dockind] || '&#9776;') + ' ' : e.kind === 'table' ? '&#9638; ' : ''}${esc(trunc(e.label, 56))}</button>`).join('') || '<span class="small muted">The agent returned no evidence references for this finding.</span>'}</div>
         ${links.length ? `<div class="row" style="margin-top:12px;gap:14px"><span class="xs muted">Go deeper</span>${links.map(([, h, n]) => `<a class="small" href="${h}">${n} &rarr;</a>`).join('')}</div>` : ''}
       </div></article>`;
   };
@@ -79,7 +79,7 @@ export async function render(root) {
     try {
       data = await api('/api/board', { timeout: 90000 });
       const r = data.run;
-      $('#runchip').textContent = r ? `Last run ${new Date((r.finished || r.started) + (String(r.finished || r.started).endsWith('Z') ? '' : 'Z')).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })} - about US$${(r.usage?.estimated_usd ?? 0).toFixed(4)}` : 'No run yet';
+      $('#runchip').textContent = r ? `Last run ${new Date((r.finished || r.started) + (String(r.finished || r.started).endsWith('Z') ? '' : 'Z')).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })} UTC - about US$${(r.usage?.estimated_usd ?? 0).toFixed(4)}` : 'No run yet';
       draw();
     } catch (e) { $('#board').innerHTML = failure(e); $('#runchip').textContent = 'Failed'; $('#retry')?.addEventListener('click', () => { $('#board').innerHTML = loading(3, 220); load(); }); }
   };

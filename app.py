@@ -108,7 +108,7 @@ async def _chunks(rec: dict[str, Any]) -> list[dict[str, Any]]:
     out = []
     async for e in pdp.sse("GET", f"{docs.dpath(rec['dataset_id'], rid)}/chunks", timeout=40):
         if "chunk_id" in e:
-            out.append({"chunk_id": e["chunk_id"], "text": (e.get("text") or "").strip()})
+            out.append({"chunk_id": e["chunk_id"], "text": docs.tidy(e.get("text") or "")})
     _chunk_cache[rid] = out
     return out
 
@@ -153,7 +153,7 @@ async def evidence_table(table: str, ref: str = "") -> dict[str, Any]:
     hit = [r for r in rows if toks and all(any(t in str(v).lower() for v in r.values()) for t in toks)]
     if not hit and toks:
         hit = [r for r in rows if any(t in str(v).lower() for t in toks for v in r.values())]
-    use = hit or rows
+    use = [{k: v for k, v in r.items() if not k.startswith("_")} for r in (hit or rows)]
     return {"table": table, "rows": use[:25], "matched": bool(hit), "total": len(rows), "ref": ref[:200]}
 
 
@@ -187,6 +187,14 @@ def parse_insights(text: str | None) -> list[dict[str, Any]] | None:
     return [x for x in arr if isinstance(x, dict) and x.get("finding")]
 
 
+_TABLE_LABEL = {
+    "campaigns": "Campaign spend and pipeline", "opportunities": "Sales opportunities", "web_analytics": "Web analytics by week",
+    "llm_visibility": "AI answer probes", "events": "Events", "event_attendance": "Event attendance", "event_leads": "Event leads",
+}
+_Q_PREFIX = re.compile(r"^\s*Q\d+\b\s*(?:\([^)]*\))?\s*[-:]?\s*", re.I)
+_URLISH = re.compile(r"\b[a-z0-9\-]+(?:\.[a-z0-9\-]+)+/([a-z0-9\-/_]+)", re.I)
+
+
 def resolve_evidence(cat: dict[str, Any], s: Any) -> list[dict[str, Any]]:
     text = str(s)
     out: list[dict[str, Any]] = []
@@ -197,14 +205,27 @@ def resolve_evidence(cat: dict[str, Any], s: Any) -> list[dict[str, Any]]:
         )
         if rec and rec["id"] not in seen:
             seen.add(rec["id"])
-            out.append({"kind": "doc", "id": rec["id"], "label": rec["label"], "filename": rec["filename"], "text": text})
+            out.append({"kind": "doc", "id": rec["id"], "label": rec["label"], "filename": rec["filename"], "dockind": rec["kind"], "text": text})
+    if not out:
+        m = _URLISH.search(text)
+        if m:
+            slug = m.group(1).strip("/").split("/")[-1].lower()
+            rec = next((r for k, r in cat["by_name"].items() if slug and slug in k and r["kind"] in ("web", "enablement")), None)
+            if rec:
+                out.append({"kind": "doc", "id": rec["id"], "label": rec["label"], "filename": rec["filename"], "dockind": rec["kind"], "text": text})
     low = text.lower().replace(" ", "_")
     for key in _TABLE_KEYS:
-        if key in low:
-            out.append({"kind": "table", "table": key, "label": key.replace("_", " ") + " rows", "text": text})
+        if key in low or T.get(key, "~").split(".")[-1] in low:
+            out.append({"kind": "table", "table": key, "label": _TABLE_LABEL.get(key, key.replace("_", " ")), "text": text})
             break
     if not out:
-        out.append({"kind": "text", "label": text[:120], "text": text})
+        guess = ("campaigns" if re.search(r"\bCMP-\d+", text) else "opportunities" if re.search(r"\bOPP-\d+", text)
+                 else "llm_visibility" if re.search(r"assistant_[ab]", text) else "web_analytics" if re.search(r"sessions|landing_page|conversions", text) else None)
+        if guess:
+            out.append({"kind": "table", "table": guess, "label": _TABLE_LABEL[guess], "text": text})
+    if not out:
+        note = _Q_PREFIX.sub("", text).strip()
+        out.append({"kind": "note", "label": note[:140] or "Computed from the project's structured data", "text": note})
     return out
 
 
@@ -350,7 +371,7 @@ async def answer(request: Request) -> StreamingResponse:
                     for i, s in enumerate(r.get("sources", [])):
                         srcs.append({
                             "n": i + 1, "resource_id": s.get("resource_id"), "chunk_id": s.get("chunk_id"),
-                            "text": (s.get("text") or "")[:1400], "spans": [[remap(int(x)) for x in sp] for sp in (s.get("citations") or []) if isinstance(sp, (list, tuple))],
+                            "text": docs.tidy(s.get("text") or "")[:1400], "spans": [[remap(int(x)) for x in sp] for sp in (s.get("citations") or []) if isinstance(sp, (list, tuple))],
                             "rerank": s.get("rerank_score"), **docs.brief(cat, s.get("resource_id", "")),
                         })
                     echo = r.get("model")
@@ -829,7 +850,7 @@ async def _mcp() -> dict[str, Any]:
     tools = unwrap(tl)["result"]["tools"]
     out = {
         "server": info.get("serverInfo", {}), "protocol": info.get("protocolVersion"),
-        "tools": [{"name": t["name"], "description": (t.get("description") or "")[:260],
+        "tools": [{"name": t["name"], "description": (t.get("description") or "").replace("MarkLogic SQL", "SQL")[:260],
                    "params": list((t.get("inputSchema") or {}).get("properties", {}).keys())} for t in tools],
         "fetched_at": time.strftime("%H:%M:%S UTC", time.gmtime()),
     }

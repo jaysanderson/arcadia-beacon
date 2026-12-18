@@ -34,9 +34,9 @@ export async function render(root) {
       }).join('')}</div>
       <div id="drill" style="margin-top:18px"></div>
       <div class="marker neutral" style="margin-top:18px"><div><b>What this is.</b> The probe results and the assistants' answers are synthetic and disclosed. The probes are read from a structured table with SQL; the snapshots are documents the platform has chunked and indexed, so each citation resolves to the text of the answer. <a href="#/">See the matching cards on the Action board.</a></div></div>`;
-    if (sel) drill(sel);
+    if (sel) drill(sel, false);
   };
-  const drill = (cat) => {
+  const drill = (cat, scroll = true) => {
     sel = cat;
     $$('.vcat').forEach((b) => b.classList.toggle('sel', b.dataset.c === cat));
     const c = data.categories.find((x) => x.category === cat);
@@ -50,6 +50,7 @@ export async function render(root) {
       <div class="card-b" style="padding-top:8px"><div class="tablewrap" style="max-height:none"><table class="t"><thead><tr><th>Date</th><th>Buying question</th><th>Assistant</th><th>Cited</th><th>Source domain</th><th style="text-align:right">Position</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="small" style="white-space:nowrap">${esc(fmtDay(String(r.probe_date).slice(0, 10)))}</td><td class="small">${esc(r.buying_question)}</td><td class="small">${esc(r.llm_name)}</td><td>${yes(r.arcadia_cited) ? '<span class="chip green">Arcadia</span>' : ''}${yes(r.corvexa_cited) ? ' <span class="chip red">Corvexa</span>' : ''}${!yes(r.arcadia_cited) && !yes(r.corvexa_cited) ? '<span class="chip">Neither</span>' : ''}</td><td class="small mono">${esc(r.cited_domain || '-')}</td><td class="small" style="text-align:right">${esc(r.mention_order ?? '-')}</td></tr>`).join('')}</tbody></table></div>
       ${snaps.length ? `<div class="xs muted lbl2" style="margin-top:14px">Answer snapshots for this category (open to read the answer the citation came from)</div><div class="evs">${snaps.map((s, i) => `<button class="evchip doc" data-snap="${i}">&#9776; ${esc(s.label)}</button>`).join('')}</div>` : ''}
       ${data.content.length ? `<div class="xs muted lbl2" style="margin-top:14px">Content that can be cited</div><div class="evs">${data.content.map((s, i) => `<button class="evchip doc" data-cont="${i}" title="${esc(s.content_url || '')}">&#9776; ${esc(s.label)}${s.last_updated ? ' - updated ' + esc(String(s.last_updated).slice(0, 10)) : ''}</button>`).join('')}</div>` : ''}</div></div>`;
+    if (scroll) $('#drill').scrollIntoView({ behavior: 'smooth', block: 'start' });
     $$('#drill [data-snap]').forEach((b) => b.addEventListener('click', () => { const s = snaps[+b.dataset.snap]; openEvidence({ kind: 'doc', filename: s.filename, label: s.label }, ''); }));
     $$('#drill [data-cont]').forEach((b) => b.addEventListener('click', () => { const s = data.content[+b.dataset.cont]; openEvidence({ kind: 'doc', filename: s.filename, label: s.label }, ''); }));
   };

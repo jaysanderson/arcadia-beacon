@@ -1,4 +1,4 @@
-import { $, api, esc, loading, failure } from './lib.js';
+import { $, api, esc, loading, failure, factsCard } from './lib.js';
 import { labelsReady, recFor } from './labels.js';
 import { KIND_CLS } from './data.js';
 
@@ -26,7 +26,7 @@ const humanFact = (n) => String(n).replace(/_/g, ' ');
 
 function docBody(d) {
   return `<div class="row" style="margin-bottom:12px"><span class="chip ${KIND_CLS[d.kind] || ''}">${esc(({ demo: 'Demo call', loss: 'Loss review', reference: 'Reference call', scout: 'Scout finding', event: 'Event summary', web: 'Web page', enablement: 'Enablement', snapshot: 'LLM answer snapshot' })[d.kind] || 'Document')}</span><span class="xs muted">${d.chunk_count} passage${d.chunk_count === 1 ? '' : 's'} in this document</span></div>
-    ${d.passages.map((p) => `<blockquote class="quote">${esc(p.text)}<footer>Passage ${esc(p.chunk_id)}</footer></blockquote>`).join('') || '<div class="state"><h3>No passages returned</h3></div>'}
+    ${d.passages.map((p) => `<blockquote class="quote">${factsCard(p.text) || esc(p.text)}<footer>Passage ${esc(p.chunk_id)}</footer></blockquote>`).join('') || '<div class="state"><h3>No passages returned</h3></div>'}
     <details style="margin-top:14px"><summary class="small muted" style="cursor:pointer">Facts the platform extracted from this document (${d.facts.length})</summary>
       <table class="t" style="margin-top:8px"><tbody>${d.facts.map((f) => `<tr><td class="small" style="width:38%;font-weight:600">${esc(humanFact(f.fact_name))}</td><td class="small">${esc(f.fact_value)}</td></tr>`).join('')}</tbody></table></details>`;
 }

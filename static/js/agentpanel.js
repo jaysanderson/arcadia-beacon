@@ -23,7 +23,7 @@ function finalHtml(f) {
 }
 
 export function renderRun(r) {
-  const steps = (r.steps || []).filter((s) => (s.events || []).some((e) => ['turn.started', 'turn.completed', 'llm.completed', 'tool.completed'].includes(e)));
+  const steps = (r.steps || []).filter((s) => (s.events || []).some((e) => ['turn.started', 'turn.completed', 'llm.completed', 'tool.completed'].includes(e)) || s.tool);
   const u = r.usage || {};
   return `<div class="row" style="margin-bottom:12px"><span class="chip ${r.status === 'succeeded' ? 'green' : r.status === 'failed' ? 'red' : 'amber'}">${esc(r.status)}</span><span class="xs muted mono">run ${esc(r.id.slice(0, 8))}</span>${u.estimated_usd != null && r.status === 'succeeded' ? `<span class="xs muted">${(u.input_tokens || 0).toLocaleString('en-AU')} tokens in, ${(u.output_tokens || 0).toLocaleString('en-AU')} out - about US$${u.estimated_usd.toFixed(4)}</span>` : ''}</div>
   <div class="trace">${steps.map((s, i) => { const [g, c] = KIND[s.kind] || KIND.message; return `<div class="st"><div class="dot ${c}">${g}</div><div class="bd"><b>${esc(stepLabel(s))}</b><span class="t">${s.at != null ? '+' + s.at.toFixed(1) + ' s' : ''}${s.seconds ? ' - took ' + s.seconds + ' s' : ''}</span>${s.model ? `<span class="chip" style="margin-left:8px">${esc(s.model)}</span>` : ''}${s.tool ? `<pre>${esc(s.tool)}(${esc(trunc(s.tool_args || '', 420))})</pre>` : ''}${s.reasoning && !s.tool ? `<pre>${esc(trunc(s.reasoning.replace(/\*\*/g, ''), 280))}</pre>` : ''}</div></div>`; }).join('') || '<div class="muted small">Waiting for the first step</div>'}</div>

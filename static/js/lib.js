@@ -26,7 +26,7 @@ export async function api(path, { method = 'GET', body, timeout = 30000, signal 
     if (e instanceof ApiError) throw e;
     if (ctl.signal.aborted && ctl.signal.reason === 'timeout') throw new ApiError(`No answer after ${Math.round(timeout / 1000)} seconds. The platform may be busy.`, 504);
     if (ctl.signal.aborted) throw new ApiError('Cancelled', 0);
-    throw new ApiError('Could not reach the Covenant server. Check your connection and retry.', 0);
+    throw new ApiError('Could not reach the Beacon server. Check your connection and retry.', 0);
   } finally { clearTimeout(timer); }
 }
 
@@ -155,6 +155,18 @@ export function md(src, opts = {}) {
   }
   flush(); closeList();
   return out.join('\n');
+}
+
+const FIELD = { value_aud: 'Value (AUD)', spend_aud: 'Spend (AUD)', opp_id: 'Opportunity', campaign_id: 'Campaign', source_campaign_id: 'Sourced by', last_touch_campaign_id: 'Last touch', expected_close: 'Expected close', created_date: 'Created', arcadia_cited: 'Arcadia cited', corvexa_cited: 'Corvexa cited', cited_domain: 'Cited domain', llm_name: 'Assistant', question_category: 'Question category', probe_date: 'Probe date', mention_order: 'Mention order' };
+const fieldLabel = (k) => FIELD[k] || (k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()));
+// Structured-row sources arrive as "key : value key : value". Show them as a small labelled card, never as the raw dump.
+export function factsCard(text) {
+  const t = String(text || '');
+  const parts = t.split(/(?:^|\s)([a-z][a-z0-9_]{2,}) : /).slice(1);
+  if (parts.length < 6) return null;
+  const rows = [];
+  for (let i = 0; i < parts.length; i += 2) rows.push([parts[i], (parts[i + 1] || '').trim()]);
+  return `<dl class="kv">${rows.filter(([, v]) => v && v !== 'None' && v !== 'null').map(([k, v]) => `<div><dt>${esc(fieldLabel(k))}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 }
 
 export const trunc = (s, n) => (s && s.length > n ? s.slice(0, n - 1).trimEnd() + '...' : s || '');

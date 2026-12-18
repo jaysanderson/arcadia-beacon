@@ -15,6 +15,23 @@ export function renderChart(c) {
   if (c.error) return `<div class="state err"><h3>Chart unavailable</h3><div>${esc(c.error)}</div></div>`;
   const v = c.values || [];
   if (!v.length) return '<div class="state"><h3>No data yet</h3></div>';
+  const grouped = (cats, series, val, colour, fmt, note) => {
+    const max = Math.max(...cats.flatMap((k) => series.map((n) => val(k, n))), 1);
+    return `<div class="gbars" role="img" aria-label="${esc(c.title)}">${cats.map((k) => `<div class="gb"><div class="gbars-bars">${series.map((n, i) => `<div class="gbar"><b>${val(k, n)}</b><i style="height:${Math.max(2, (val(k, n) / max) * 96)}px;background:${colour(n, i)}"></i></div>`).join('')}</div><span>${esc(fmt(k))}</span></div>`).join('')}</div><div class="legend lrow">${series.map((n, i) => `<div><span class="sw" style="background:${colour(n, i)}"></span>${esc(n)}</div>`).join('')}</div><div class="xs muted" style="text-align:center;margin-top:6px">${esc(note)}</div>`;
+  };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  if (c.mark === 'bar' && c.color === 'vendor' && v[0] && 'question_category' in v[0]) {
+    const cats = [...new Set(v.map((r) => r.question_category))];
+    const vendors = [...new Set(v.map((r) => r.vendor))];
+    return grouped(cats, vendors, (k, n) => v.filter((r) => r.question_category === k && r.vendor === n).reduce((a, r) => a + (Number(r.citations) || 0), 0),
+      (n) => (/corvexa/i.test(n) ? '#b42318' : '#067647'), (k) => String(k).replace(/_/g, ' ').replace(/^./, (m) => m.toUpperCase()), 'Citations across all probes in each buying-question category');
+  }
+  if (c.mark === 'line' && c.color === 'landing_page' && v[0] && 'week_start' in v[0]) {
+    const weeks = [...new Set(v.map((r) => String(r.week_start).slice(0, 10)))].sort();
+    const pages = [...new Set(v.map((r) => r.landing_page))];
+    return grouped(weeks, pages, (k, n) => v.filter((r) => String(r.week_start).slice(0, 10) === k && r.landing_page === n).reduce((a, r) => a + (Number(r.conversions) || 0), 0),
+      (n, i) => ['#0b2530', '#3f7388', '#b54708', '#8cb2c1'][i % 4], (k) => `${+k.slice(8, 10)} ${MON[+k.slice(5, 7) - 1]}`, 'Conversions per week, oldest to newest');
+  }
   if (c.mark === 'arc') {
     const rows = mergeCase(v, c.color, c.theta);
     const tot = rows.reduce((s, r) => s + r.n, 0) || 1;
