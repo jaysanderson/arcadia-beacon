@@ -358,3 +358,6 @@ sup.cite:hover{background:var(--brass)}
 }
 
 @media (max-width:820px){.card-b:has(>table){overflow-x:auto}.card-b>table.t{min-width:560px}}
+
+.vbars .c span{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+@media (max-width:820px){.vbars .c span{font-size:10px}}
