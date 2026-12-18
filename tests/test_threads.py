@@ -39,6 +39,18 @@ neg.edge(neg.entity_id, "doc:nothing", T.GRAPH)
 check("negative control: an edge to nothing is refused", neg.edges == [])
 
 
+async def failing():
+    async def boom():
+        raise RuntimeError("platform down")
+    ft = T.Thread("obj", "obj:z", "Z", [("entity", "Thread"), ("calls", "Calls")])
+    rows = await ft.hop("Calls", T.GRAPH, "SELECT 1", empty="none", runner=boom)
+    check("failed hop is recorded as an error and draws nothing", rows == [] and ft.hops[0]["error"] and len(ft.nodes) == 1)
+
+
+asyncio.run(failing())
+check("date helper", T._dm("2026-11-30") == "30 Nov")
+
+
 async def live():
     cat = await docs.load()
     ent = await T.entities()

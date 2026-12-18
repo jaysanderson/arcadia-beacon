@@ -47,6 +47,14 @@ async def _sql(q: str) -> list[dict[str, Any]]:
         return await pdp.sql(q)
 
 
+_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+
+def _dm(d: Any) -> str:
+    m = re.match(r'(\d{4})-(\d{2})-(\d{2})', str(d))
+    return f'{int(m.group(3))} {_MON[int(m.group(2)) - 1]}' if m else str(d)
+
+
 def _rid(uri: str) -> str:
     return uri.rsplit("/", 1)[-1]
 
@@ -214,11 +222,11 @@ async def build_theme(kind: str, val: str, label: str, cat: dict[str, Any]) -> t
         t.gap("content", "gap:content", "No published content answers this", t.entity_id)
     if sql_q and r4 is not None:
         if r4 and kind == "obj":
-            sub = " | ".join(f"{str(x['week_start'])[:10]}: {x['conversions']}" for x in r4)
+            sub = "\n".join(f"{_dm(x['week_start'])}: {x['conversions']} conversions" for x in r4)
             t.node("sql:signal", "signals", "metric", "Pricing page conversions by week", sub=sub, ev={"kind": "table", "table": "web_analytics", "label": "Web analytics", "text": "/pricing"})
             t.edge(t.entity_id, "sql:signal", SQL)
         elif r4:
-            sub = " | ".join(f"{str(x['probe_date'])[:10]}: Corvexa {x['corvexa']}, Arcadia {x['arcadia']}" for x in r4)
+            sub = "\n".join(f"{_dm(x['probe_date'])}: Corvexa {x['corvexa']}, Arcadia {x['arcadia']}" for x in r4)
             t.node("sql:signal", "signals", "metric", "AI answers on compliance reporting", sub=sub, ev={"kind": "table", "table": "llm_visibility", "label": "AI answer probes", "text": "compliance_reporting"})
             t.edge(t.entity_id, "sql:signal", SQL)
     total = await _content_total(cat)
