@@ -80,6 +80,8 @@ def defects(md: str, known: set[str]) -> list[str]:
     labels = _BRACKET_LABEL.findall(md)
     if labels:
         out.append(f"{len(labels)} citation marker(s) are plain bracketed text, for example {labels[0][:40]}")
+    if re.search(r"no evidence available", md, re.I):
+        out.append("a section reads 'No evidence available' because retrieval found nothing to ground it")
     unknown = [r for r in _RES_TOKEN.findall(md) if r not in known]
     if unknown:
         out.append(f"{len(unknown)} citation(s) point at nothing in the project")
