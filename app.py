@@ -27,6 +27,7 @@ import docs  # noqa: E402
 import meter  # noqa: E402
 import pdp  # noqa: E402
 import studio  # noqa: E402
+import threads  # noqa: E402
 from config import AGENT_NAMES, T, VIZ  # noqa: E402
 
 ROOT = Path(__file__).parent
@@ -280,6 +281,41 @@ async def board() -> dict[str, Any]:
             "run": {"id": x["id"], "started": run["started"], "finished": run["finished"], "usage": run["usage"], "steps": len(run["steps"])},
         }
     return {"insights": [], "run": None, "state": "no-run", "agent_id": aid}
+
+
+_ent_cache: tuple[float, dict[str, Any]] | None = None
+_cards_cache: tuple[float, list] | None = None
+
+
+async def _entities() -> dict[str, Any]:
+    global _ent_cache
+    if _ent_cache and time.time() - _ent_cache[0] < 300:
+        return _ent_cache[1]
+    e = await threads.entities()
+    _ent_cache = (time.time(), e)
+    return e
+
+
+async def _cards() -> list:
+    global _cards_cache
+    if _cards_cache and time.time() - _cards_cache[0] < 120:
+        return _cards_cache[1]
+    b = await board()
+    _cards_cache = (time.time(), b.get("insights") or [])
+    return _cards_cache[1]
+
+
+@app.get("/api/threads/entities")
+async def threads_entities() -> dict[str, Any]:
+    return await _entities()
+
+
+@app.get("/api/thread")
+async def thread(key: str) -> dict[str, Any]:
+    out = await threads.assemble(key[:120], await _entities(), await _cat(), _cards)
+    if out is None:
+        raise HTTPException(404, "Unknown thread entity")
+    return clean.scrub_any(out)
 
 
 INSIGHT_PROMPT_FMT = "Today is {d}. Produce this week's insight records now."

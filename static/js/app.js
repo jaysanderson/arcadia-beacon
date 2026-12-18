@@ -5,6 +5,7 @@ import { labelsReady } from './labels.js';
 
 const ROUTES = [
   { path: '', name: 'Action board', icon: 'home', group: 'Insight', mod: () => import('./pages/home.js') },
+  { path: 'threads', name: 'Threads', icon: 'thread', group: 'Insight', mod: () => import('./pages/threads.js') },
   { path: 'analytics', name: 'Analytics', icon: 'chart', group: 'Insight', mod: () => import('./pages/analytics.js') },
   { path: 'questions', name: 'Questions', icon: 'ask', group: 'Investigate', mod: () => import('./pages/ask.js') },
   { path: 'journeys', name: 'Journeys', icon: 'graph', group: 'Investigate', mod: () => import('./pages/journeys.js') },
