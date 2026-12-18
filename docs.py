@@ -82,7 +82,7 @@ async def _record_labels() -> dict[str, str]:
     specs = [
         ("campaigns", "campaign_id, campaign_name", lambda r: f"Campaign {r['campaign_id']} - {r['campaign_name']}"),
         ("opportunities", "opp_id, account_name, stage", lambda r: f"Opportunity {r['opp_id']} - {r['account_name']}"),
-        ("llm_visibility", "question_category, probe_date, llm_name", lambda r: f"AI answer probe - {str(r['question_category']).replace('_', ' ')} ({_probe_date(r['probe_date'])}, {r['llm_name']})"),
+        ("llm_visibility", "question_category, probe_date, llm_name", lambda r: f"AI answer probe - {str(r['question_category']).replace('_', ' ')} ({_probe_date(r['probe_date'])}, {str(r['llm_name']).replace('_', ' ').replace('assistant a', 'assistant A').replace('assistant b', 'assistant B')})"),
         ("web_analytics", "landing_page, week_start", lambda r: f"Web analytics - {r['landing_page']} (week of {_probe_date(r['week_start'])})"),
     ]
     for key, cols, fmt in specs:
