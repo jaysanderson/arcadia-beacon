@@ -1,0 +1,190 @@
+"""Writing studio: drives the platform's Assisted Writing pipeline and reports honest progress.
+
+Pipeline (every step is a real platform call): create document -> pin model -> outline (SSE)
+-> apply outline -> generate each section (SSE, streamed to the browser) -> review -> build -> export.
+The document's own model_id defaults to a premium tier on creation, so it is PATCHed to the
+pinned cheap model and READ BACK before any metered step runs; if the read-back differs the job aborts.
+"""
+from __future__ import annotations
+
+import asyncio
+import re
+import time
+import uuid
+from datetime import datetime
+from typing import Any
+
+import pdp
+
+MAX_SECTIONS = 4
+TOPIC = (
+    "Quarterly business review of Arcadia Software's Q4 2026 marketing: which campaigns produced pipeline against spend, "
+    "what buyers objected to in demo calls versus what the web and enablement content says, how often AI assistants "
+    "cite Arcadia versus its competitor Corvexa, and the actions recommended for next quarter. "
+    "Each section names specific campaigns, calls or content pieces."
+)
+STEERING = (
+    "Plain Australian English, no em dashes. Exactly four top-level sections, no sub-sections. "
+    "Ground every claim in the project's documents and cite them. Each section under 120 words."
+)
+TITLE_PREFIX = "Beacon QBR draft"
+
+JOBS: dict[str, dict[str, Any]] = {}
+_running: str | None = None
+
+
+_PATH_CITE = re.compile(r"\d*\(/projects/[^)]*?(resource-[0-9a-f]{32})[^)]*\)")
+
+
+def sanitise(text: str, partial: bool = False) -> str:
+    """Turn platform citation paths into [resource-id] tokens; the browser never receives platform URL structure."""
+    out = _PATH_CITE.sub(lambda m: f"[{m.group(1)}]", text or "")
+    if partial:
+        k = out.rfind("(")
+        if k != -1 and ")" not in out[k:] and ("/projects/".startswith(out[k + 1 :]) or out[k + 1 :].startswith("/projects")):
+            out = out[:k].rstrip("0123456789")
+    return out
+
+
+def _ev(job: dict, **kw: Any) -> None:
+    kw["t"] = round(time.time() - job["t0"], 1)
+    kw["n"] = len(job["events"])
+    job["events"].append(kw)
+
+
+async def _poll(url: str, done: set[str], tries: int = 45) -> dict[str, Any]:
+    last: dict[str, Any] = {}
+    for _ in range(tries):
+        last = await pdp.get_json(url)
+        if last.get("status") in done:
+            return last
+        await asyncio.sleep(2)
+    raise pdp.PDPError(504, "The platform did not finish this step within 90 seconds", url)
+
+
+async def _run(job: dict) -> None:
+    global _running
+    W = f"{pdp.PROJ}/writing"
+    try:
+        title = f"{TITLE_PREFIX} - {datetime.utcnow():%d %b %H:%M} UTC"
+        doc = await pdp.post_json(W, {"title": title, "topic": TOPIC, "steering_prompt": STEERING}, timeout=30)
+        wid = doc["id"]
+        job["doc_id"] = wid
+        _ev(job, step="create", status="done", note="Writing document created", model_default=doc.get("model_id"))
+
+        patched = await pdp.patch_json(
+            f"{W}/{wid}", {"model_id": pdp.PIN_MODEL, "reasoning_effort": pdp.PIN_REASONING}
+        )
+        back = (await pdp.get_json(f"{W}/{wid}")).get("model_id")
+        if back != pdp.PIN_MODEL or patched.get("model_id") != pdp.PIN_MODEL:
+            raise pdp.PDPError(409, f"Model pin did not hold (document reads {back}); stopped before any metered step")
+        job["model"] = back
+        _ev(job, step="pin", status="done", note=f"Model pinned and read back: {back}", model=back)
+
+        _ev(job, step="outline", status="running", note="Platform is planning the sections")
+        sections: list[dict] = []
+        reasoning = 0
+        async for e in pdp.sse("POST", f"{W}/{wid}:outline", body={}, timeout=120):
+            if e.get("type") == "reasoning":
+                reasoning += 1
+                if reasoning % 3 == 1:
+                    _ev(job, step="outline", status="running", note="Planning", reasoning=(e.get("text") or "")[:160].replace("*", ""))
+            elif e.get("type") == "outline_section":
+                s = e["section"]
+                sections.append(s)
+                _ev(job, step="outline", status="section", title=s.get("title"), purpose=s.get("purpose"), must_answer=s.get("must_answer", []))
+        if not sections:
+            raise pdp.PDPError(502, "The platform returned an empty outline")
+        top = [s for s in sections if not s.get("parent_section_id")][:MAX_SECTIONS]
+        _ev(job, step="outline", status="done", note=f"{len(top)} sections planned", count=len(top))
+
+        await pdp.post_json(f"{W}/{wid}:apply-outline", {"sections": top}, timeout=30)
+        doc = await pdp.get_json(f"{W}/{wid}")
+        secs = [s for s in doc.get("sections", []) if not s.get("parent_section_id")][:MAX_SECTIONS]
+        _ev(job, step="apply", status="done", note="Outline applied to the document")
+
+        for i, s in enumerate(secs):
+            sid = s["id"]
+            _ev(job, step="write", status="start", idx=i, total=len(secs), title=s["title"])
+            raw = ""
+            async for e in pdp.sse("POST", f"{W}/{wid}/sections/{sid}:generate", body={"search_limit": 8}, timeout=120):
+                if e.get("type") == "text":
+                    raw += e.get("text", "")
+                    _ev(job, step="write", status="text", idx=i, full=sanitise(raw, partial=True))
+            full = await pdp.get_json(f"{W}/{wid}/sections/{sid}")
+            _ev(
+                job, step="write", status="done", idx=i, total=len(secs), title=s["title"],
+                markdown=sanitise(full.get("content_markdown", "")), n_citations=len(full.get("citations", [])),
+            )
+
+        _ev(job, step="review", status="running", note="Platform is reviewing for consistency and duplication")
+        rv = await pdp.post_json(
+            f"{W}/{wid}/reviews", {"model_id": pdp.PIN_MODEL, "reasoning_effort": pdp.PIN_REASONING}, timeout=30
+        )
+        if (rv.get("settings") or {}).get("model_id") != pdp.PIN_MODEL:
+            raise pdp.PDPError(409, "Review model pin did not hold; stopped")
+        rv = await _poll(f"{W}/{wid}/reviews/{rv['id']}", {"complete", "failed", "error"})
+        if rv.get("status") != "complete":
+            raise pdp.PDPError(502, f"Review ended as {rv.get('status')}: {rv.get('error')}")
+        _ev(job, step="review", status="done", note=f"Review complete, {rv.get('issue_count', 0)} issue(s) flagged", issues=rv.get("issue_count", 0))
+
+        _ev(job, step="build", status="running", note="Assembling the document")
+        b = await pdp.post_json(f"{W}/{wid}/builds", {}, timeout=30)
+        await _poll(f"{W}/{wid}/builds/{b['id']}", {"complete", "failed", "error"}, tries=30)
+        r = await pdp.call("POST", f"{W}/{wid}/builds/{b['id']}:export", params={"format": "markdown"}, timeout=60)
+        job["export"] = sanitise(r.text)
+        job["build_id"] = b["id"]
+        _ev(job, step="build", status="done", note="Built and exported as markdown", chars=len(r.text))
+        job["status"] = "done"
+        _ev(job, step="finish", status="done", markdown=job["export"])
+    except pdp.PDPError as e:
+        job["status"] = "failed"
+        job["error"] = f"{e.status}: {e.detail}"[:400]
+        _ev(job, step="error", status="failed", note=job["error"])
+    except Exception as e:  # noqa: BLE001 - surfaced honestly to the UI
+        job["status"] = "failed"
+        job["error"] = f"{type(e).__name__}: {e}"[:400]
+        _ev(job, step="error", status="failed", note=job["error"])
+    finally:
+        _running = None
+
+
+def start() -> dict[str, Any]:
+    global _running
+    if _running and JOBS.get(_running, {}).get("status") == "running":
+        return JOBS[_running]
+    jid = uuid.uuid4().hex[:10]
+    job = {"id": jid, "status": "running", "events": [], "t0": time.time(), "model": None}
+    JOBS[jid] = job
+    _running = jid
+    for old in list(JOBS)[:-6]:
+        JOBS.pop(old, None)
+    asyncio.get_event_loop().create_task(_run(job))
+    return job
+
+
+def safe_md_to_blocks(md: str) -> str:
+    return re.sub(r"\r\n?", "\n", md)
+
+
+async def list_docs() -> list[dict[str, Any]]:
+    docs = (await pdp.get_json(f"{pdp.PROJ}/writing")).get("data", [])
+    return [
+        {
+            "id": d["id"], "title": d["title"], "model_id": d.get("model_id"),
+            "updated": d.get("updated_datetime"), "status": d.get("status"),
+            "ours": d["title"].startswith(TITLE_PREFIX),
+        }
+        for d in docs
+    ]
+
+
+async def export_doc(wid: str) -> str:
+    builds = await pdp.get_json(f"{pdp.PROJ}/writing/{wid}/builds")
+    done = [b for b in builds if b.get("status") == "complete"]
+    if not done:
+        raise pdp.PDPError(404, "This document has no completed build to export")
+    r = await pdp.call(
+        "POST", f"{pdp.PROJ}/writing/{wid}/builds/{done[-1]['id']}:export", params={"format": "markdown"}, timeout=60
+    )
+    return sanitise(r.text)
