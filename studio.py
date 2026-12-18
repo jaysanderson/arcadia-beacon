@@ -42,7 +42,7 @@ _running: str | None = None
 
 def sanitise(text: str, partial: bool = False) -> str:
     """Every platform path is removed or turned into a [resource-id] token; the browser never receives platform URL structure."""
-    return clean.scrub(text, tokens=True, partial=partial)
+    return clean.scrub(clean.pre(text), tokens=True, partial=partial)
 
 
 async def canon(markdown: str) -> str:
@@ -65,7 +65,7 @@ async def _poll(url: str, done: set[str], tries: int = 45) -> dict[str, Any]:
         if last.get("status") in done:
             return last
         await asyncio.sleep(2)
-    raise pdp.PDPError(504, "The platform did not finish this step within 90 seconds", url)
+    raise pdp.PDPError(504, "The platform did not finish this step in the time allowed", url)
 
 
 async def _run(job: dict) -> None:
@@ -131,13 +131,13 @@ async def _run(job: dict) -> None:
                 markdown=await canon(full.get("content_markdown", "")), n_citations=len(full.get("citations", [])),
             )
 
-        _ev(job, step="review", status="running", note="Platform is reviewing for consistency and duplication")
+        _ev(job, step="review", status="running", note="Platform is reviewing for consistency and duplication (usually three to six minutes)")
         rv = await pdp.post_json(
             f"{W}/{wid}/reviews", {"model_id": pdp.PIN_MODEL, "reasoning_effort": pdp.PIN_REASONING}, timeout=30
         )
         if (rv.get("settings") or {}).get("model_id") != pdp.PIN_MODEL:
             raise pdp.PDPError(409, "Review model pin did not hold; stopped")
-        rv = await _poll(f"{W}/{wid}/reviews/{rv['id']}", {"complete", "failed", "error"})
+        rv = await _poll(f"{W}/{wid}/reviews/{rv['id']}", {"complete", "failed", "error"}, tries=200)
         if rv.get("status") != "complete":
             raise pdp.PDPError(502, f"Review ended as {rv.get('status')}: {rv.get('error')}")
         _ev(job, step="review", status="done", note=f"Review complete, {rv.get('issue_count', 0)} issue(s) flagged", issues=rv.get("issue_count", 0))

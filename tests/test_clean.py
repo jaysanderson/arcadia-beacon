@@ -43,5 +43,10 @@ check("(3)" in out and "#reference" not in out and "::: " not in out, "refs: unr
 check("## References" in out and "3. Mystery_Document" in out and "GAINSCOINC" not in out, "refs: only the unresolved entry stays as a plain numbered reference")
 out2 = clean.canon_doc("Fine [resource-aaa, chunk_id: 2] text.\n", files)
 check(out2 == "Fine [resource-aaa, chunk_id: 2] text.\n", "refs: documents without ref-style are untouched")
+_m = clean.canon_doc("Para [resource-5a67b684e206533c0d40c7c2410250e8 chunk_id 2, resource-e87d340a79eb03f76b67077a1f24530a chunk_id 4]\n\n---JSON_METADATA\n{\"citations\": [\"/projects/x/resources/resource-aa?chunk=2\"], \"claims\": [\"c\"]}\n---\n\n## Next\nText\n", {})
+assert "JSON_METADATA" not in _m and "claims" not in _m and "/projects" not in _m, _m
+assert "chunk_id: 2" in _m and "## Next" in _m, _m
+print("PASS meta: JSON_METADATA block removed, colonless chunk ids normalised, later sections kept")
+
 print("\nFAILED" if bad else "\nALL PASS", bad)
 sys.exit(1 if bad else 0)

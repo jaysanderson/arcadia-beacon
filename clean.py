@@ -143,13 +143,22 @@ def match_filename(name: str, files: dict[str, str]) -> str | None:
     return best if score >= 24 else None
 
 
+_META = re.compile(r"\n*-{3}\s*JSON_METADATA\b.*?(?:\n-{3}\s*(?=\n|$)|\Z)", re.S)
+_NOCOLON = re.compile(r"(resource-[0-9a-f]{8,32})\s+chunk_id\s+(\d+)")
+
+
+def pre(text: str) -> str:
+    """Remove the platform's trailing JSON_METADATA block and normalise 'resource-x chunk_id N' to the colon form."""
+    return _NOCOLON.sub(r"\1, chunk_id: \2", _META.sub("", text or ""))
+
+
 def canon_doc(markdown: str, files: dict[str, str]) -> str:
     """Rewrite reference-style citations to [resource-id] tokens.
 
     A reference that resolves to a contract becomes a badge token. One that does not stays as a plain
     numbered entry under References, and its marker is plain text, never a dead badge.
     """
-    md = markdown or ""
+    md = pre(markdown)
     refs: dict[str, tuple[str | None, str]] = {}
     for m in _REF_BLOCK.finditer(md):
         line = _REF_LINE.match(m.group(2).strip())
