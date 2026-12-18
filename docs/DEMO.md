@@ -19,7 +19,7 @@ calls, content, market signals). Here is one platform reading both, and an agent
 | 4:40 | How this works | Open the reveal. | "The key never touches the browser. Everything synthetic is labelled." | Live tool list from the project's own tool server. |
 
 **Optional:** press "Run the insight agent now" on the Action board (about 45 seconds, under one US cent). The board
-refreshes from the new run. The QBR studio takes about eight to ten minutes (the platform review pass is most of it), so never wait on it live: either generate it before the meeting and open it from "Documents on the platform", or press Draft the QBR in the first minute and return to it near the close. Every draft passes an automatic quality gate (all four sections present, every citation resolving to a real project document, at least four distinct sources). A draft that fails is held back with its findings, and you can Draft again or View anyway; check the draft you plan to show before the meeting.
+refreshes from the new run. The QBR studio takes about five to fifteen minutes (the platform review pass is most of it), so never wait on it live: either generate it before the meeting and open it from "Documents on the platform", or press Draft the QBR in the first minute and return to it near the close. Every draft passes an automatic quality gate (all four sections present, every citation resolving to a real project document, at least four distinct sources). A draft that fails is held back with its findings, and you can Draft again or View anyway; check the draft you plan to show before the meeting.
 
 ## Per-gesture cost (all on gemini-2.5-flash-lite, pinned and read back)
 | Gesture | Model calls | Cost | Cap on the shared demo |
