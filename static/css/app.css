@@ -374,3 +374,4 @@ sup.cite:hover{background:var(--brass)}
 #charts{align-items:stretch}#charts>.card{display:flex;flex-direction:column}#charts>.card>.card-b{flex:1;display:flex;flex-direction:column;justify-content:center}
 
 .drawer .tablewrap{border:1px solid var(--line-2);border-radius:8px}.drawer-b{padding-left:20px;padding-right:20px}
+.src .ex.kvbox::after{display:none}.chip{flex:none}

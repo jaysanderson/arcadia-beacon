@@ -54,7 +54,7 @@ export async function openEvidence(ev, q = '') {
   const title = ev.kind === 'doc' ? (recFor(ev.filename)?.label || ev.label) : ev.label;
   $('#drawer-title').textContent = title;
   $('#drawer').hidden = false; $('#dscrim').classList.add('on');
-  const body = $('#drawer-b'); body.innerHTML = loading(3, 70);
+  const body = $('#drawer-b'); body.innerHTML = `<div class="state" style="padding:18px 0"><span class="spin"></span><div class="small muted" style="margin-top:8px">Reading from the platform</div></div>${loading(3, 70)}`;
   $('#dclose').focus();
   const go = async () => {
     try {

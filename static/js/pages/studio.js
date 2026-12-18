@@ -55,7 +55,7 @@ export async function render(root) {
     if (adv.good) $('#doc').insertAdjacentHTML('beforeend', adv.good);
     $$('#doc sup.cite').forEach((el) => { el.tabIndex = 0; el.setAttribute('role', 'link'); if (el.dataset.ref) el.title = `Open source ${el.dataset.ref}`; });
     md0 = markdown;
-    $('#dl').disabled = false;
+    $('#dl').disabled = !!(v && (v.problems || []).length);
   }
 
   async function run() {
@@ -107,7 +107,7 @@ export async function render(root) {
     if (!alive) return;
     try {
       const d = await api('/api/studio/docs', { timeout: 30000 });
-      $('#docs').innerHTML = d.length ? d.slice().sort((a, b) => (b.updated || '').localeCompare(a.updated || '')).slice(0, 6).map((x) => `<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line-2)"><div style="min-width:0"><div class="small" style="font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.title)}">${esc(x.title)}</div><div class="xs muted">${esc(fmtTime(x.updated))}</div></div><button class="btn sm" data-id="${x.id}">Open</button></div>`).join('') : '<div class="small muted">No documents yet.</div>';
+      $('#docs').innerHTML = d.length ? d.slice().sort((a, b) => (b.updated || '').localeCompare(a.updated || '')).slice(0, 6).map((x) => `<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line-2)"><div style="min-width:0"><div class="small" style="font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.title)}">${esc(x.title)}</div><div class="xs muted">${esc(fmtTime(x.updated))}</div></div><span class="chip ${x.check?.ok ? 'green' : 'red'}" title="${esc((x.check?.problems || []).join('; ') || 'Passed the quality checks')}">${x.check?.ok ? 'Passed checks' : 'Held back'}</span><button class="btn sm" data-id="${x.id}">Open</button></div>`).join('') : '<div class="small muted">No documents yet.</div>';
     } catch (e) { $('#docs').innerHTML = `<div class="small muted">Could not list documents: ${esc(e.message)}</div>`; }
   }
   $('#docs').addEventListener('click', async (e) => {

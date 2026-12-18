@@ -32,7 +32,9 @@ STEERING = (
     "project passages. The only companies that exist are Arcadia Software, its competitor Corvexa, and the customer accounts present "
     "in the project data. NEVER introduce an example company, person, statistic or anecdote from outside the retrieved passages - "
     "no illustrative, hypothetical or 'such as' names from general knowledge. If the retrieved passages do not support a point, "
-    "write 'the data does not cover this' rather than inventing. Every named account, campaign or document must be traceable to a cited source."
+    "write 'the data does not cover this' rather than inventing. Every named account, campaign or document must be traceable to a cited source. "
+    "CITATION FORMAT: after every sentence that states a fact, cite it inline exactly as [resource-<id>, chunk_id: <n>] using the id and chunk "
+    "of the retrieved passage it came from. Never use numbered footnotes, '(1)' style markers, a References list, or a bracketed title or label as a citation."
 )
 TITLE_PREFIX = "Beacon QBR draft"
 
@@ -205,6 +207,8 @@ async def _run(job: dict) -> None:
         _ev(job, step="outline", status="done", note=f"{len(top)} sections planned", count=len(top))
 
         for x in top:
+            if re.search(r"objection|buyer", x.get("title") or "", re.I):
+                x["purpose"] = (x.get("purpose") or "").rstrip(". ") + ". Cite each fact inline as [resource-<id>, chunk_id: <n>] from the call transcripts and loss reviews; no footnote numbers or bracketed labels."
             if re.search(r"content|gap|action|recommend", x.get("title") or "", re.I):
                 x["purpose"] = ("Name the published web pages, blog posts and enablement documents that do or do not answer the buyer objections "
                                 "raised in the call transcripts (pricing, compliance evidence export), and state the follow-up actions.")
@@ -311,9 +315,27 @@ def safe_md_to_blocks(md: str) -> str:
     return re.sub(r"\r\n?", "\n", md)
 
 
+_check_cache: dict[tuple[str, str], dict[str, Any]] = {}
+
+
+async def check_doc(wid: str, updated: str = "") -> dict[str, Any]:
+    key = (wid, updated)
+    if key in _check_cache:
+        return _check_cache[key]
+    try:
+        md = await export_doc(wid)
+        cat = await docs.load()
+        problems = validate_doc(md, set(cat["by_id"]), MAX_SECTIONS)
+    except pdp.PDPError as e:
+        problems = [f"could not be read: {e.status}"]
+    res = {"ok": not problems, "problems": problems}
+    _check_cache[key] = res
+    return res
+
+
 async def list_docs() -> list[dict[str, Any]]:
     docs_ = (await pdp.get_json(f"{pdp.PROJ}/writing")).get("data", [])
-    return [
+    out = [
         {
             "id": d["id"], "title": d["title"], "model_id": d.get("model_id"),
             "updated": d.get("updated_datetime"), "status": d.get("status"),
@@ -322,6 +344,11 @@ async def list_docs() -> list[dict[str, Any]]:
         for d in docs_
         if d.get("status") == "finished"
     ]
+    out.sort(key=lambda x: x["updated"] or "", reverse=True)
+    checks = await asyncio.gather(*[check_doc(x["id"], x["updated"] or "") for x in out[:6]], return_exceptions=True)
+    for x, c in zip(out[:6], checks):
+        x["check"] = c if isinstance(c, dict) else {"ok": False, "problems": ["check failed"]}
+    return out
 
 
 async def export_doc(wid: str) -> str:
