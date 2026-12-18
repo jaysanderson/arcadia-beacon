@@ -1,6 +1,63 @@
 [
- {"name":"uuid-json-after-document","raw":"The LLM visibility data shows that document 09035111-dcf1-457a-9c74-47bea37cac4b.json records Arcadia as not cited.","absent":["09035111","dcf1-457a",".json","document Opportunity"],"present":["Opportunity OPP-1008 - Ardenvale Retail Group records"]},
- {"name":"uuid-bare-second","raw":"Also see 0a073ca5-90e9-42db-9a48-d110fe80dd7b for the spend, and ffffffff-ffff-ffff-ffff-ffffffffffff.json which is unknown.","absent":["0a073ca5","ffffffff"],"present":["Campaign CMP-003 - LinkedIn ABM - enterprise ops","a structured record"]},
- {"name":"backticked-fields","raw":"The `corvexa_cited` and `arcadia_cited` fields differ, and `llm_name` is the assistant.","absent":["`","_cited","llm_name"],"present":["corvexa cited","arcadia cited","llm name"]},
- {"name":"plain-sentence-untouched","raw":"Pipeline at risk is $1,200,000 across four accounts (see the board).","absent":[],"present":["Pipeline at risk is $1,200,000 across four accounts (see the board)."]}
+ {
+  "name": "uuid-json-after-document",
+  "raw": "The LLM visibility data shows that document 09035111-dcf1-457a-9c74-47bea37cac4b.json records Arcadia as not cited.",
+  "absent": [
+   "09035111",
+   "dcf1-457a",
+   ".json",
+   "document Opportunity"
+  ],
+  "present": [
+   "Opportunity OPP-1008 - Ardenvale Retail Group records"
+  ]
+ },
+ {
+  "name": "uuid-bare-second",
+  "raw": "Also see 0a073ca5-90e9-42db-9a48-d110fe80dd7b for the spend, and ffffffff-ffff-ffff-ffff-ffffffffffff.json which is unknown.",
+  "absent": [
+   "0a073ca5",
+   "ffffffff"
+  ],
+  "present": [
+   "Campaign CMP-003 - LinkedIn ABM - enterprise ops",
+   "a structured record"
+  ]
+ },
+ {
+  "name": "backticked-fields",
+  "raw": "The `corvexa_cited` and `arcadia_cited` fields differ, and `llm_name` is the assistant.",
+  "absent": [
+   "`",
+   "_cited",
+   "llm_name"
+  ],
+  "present": [
+   "corvexa cited",
+   "arcadia cited",
+   "llm name"
+  ]
+ },
+ {
+  "name": "plain-sentence-untouched",
+  "raw": "Pipeline at risk is $1,200,000 across four accounts (see the board).",
+  "absent": [],
+  "present": [
+   "Pipeline at risk is $1,200,000 across four accounts (see the board)."
+  ]
+ },
+ {
+  "name": "backticked-field-with-value",
+  "raw": "who cited Corvexa (`corvexa_cited: True`) but did not cite Arcadia (`arcadia_cited: False`).",
+  "absent": [
+   "`",
+   "_cited",
+   "True",
+   "False"
+  ],
+  "present": [
+   "corvexa cited: yes",
+   "arcadia cited: no"
+  ]
+ }
 ]

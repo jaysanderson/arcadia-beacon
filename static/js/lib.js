@@ -166,7 +166,7 @@ export function factsCard(text) {
   if (parts.length < 6) return null;
   const rows = [];
   for (let i = 0; i < parts.length; i += 2) rows.push([parts[i], (parts[i + 1] || '').trim()]);
-  return `<dl class="kv">${rows.filter(([, v]) => v && v !== 'None' && v !== 'null').map(([k, v]) => `<div><dt>${esc(fieldLabel(k))}</dt><dd>${esc(/^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(v) ? v.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : v)}</dd></div>`).join('')}</dl>`;
+  return `<dl class="kv">${rows.filter(([, v]) => v && v !== 'None' && v !== 'null').map(([k, v]) => `<div><dt>${esc(fieldLabel(k))}</dt><dd>${esc(/^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(v) ? v.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()).replace(/^(Assistant) ([ab])$/, (_, a, l) => `${a} ${l.toUpperCase()}`) : v)}</dd></div>`).join('')}</dl>`;
 }
 
 export const trunc = (s, n) => (s && s.length > n ? s.slice(0, n - 1).trimEnd() + '...' : s || '');
