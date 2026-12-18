@@ -17,7 +17,7 @@ function finalHtml(f) {
   const t = String(f).replace(/```(?:json)?/g, '').trim();
   const a = t.indexOf('['), b = t.lastIndexOf(']');
   if (a >= 0 && b > a) {
-    try { const arr = JSON.parse(t.slice(a, b + 1)); if (Array.isArray(arr)) return `<div class="small" style="margin-bottom:6px">${arr.length} insight record${arr.length === 1 ? '' : 's'} emitted. They appear on the Action board.</div><details><summary class="small muted" style="cursor:pointer">Show the raw JSON the agent returned</summary><pre class="mono" style="white-space:pre-wrap;background:#eef3f4;padding:12px;border-radius:8px;margin:8px 0 0;font-size:12px">${esc(JSON.stringify(arr, null, 2))}</pre></details>`; } catch { /* fall through */ }
+    try { const arr = JSON.parse(t.slice(a, b + 1)); if (Array.isArray(arr)) return `<div class="small" style="margin-bottom:6px">${arr.length} insight record${arr.length === 1 ? '' : 's'} emitted. They appear on the Action board.</div><details><summary class="small muted" style="cursor:pointer">Show the raw JSON the agent returned</summary><pre class="mono" style="white-space:pre-wrap;background:#f2f4f7;padding:12px;border-radius:8px;margin:8px 0 0;font-size:12px">${esc(JSON.stringify(arr, null, 2))}</pre></details>`; } catch { /* fall through */ }
   }
   return `<div class="md answer" style="font-size:14.5px">${md(f)}</div>`;
 }

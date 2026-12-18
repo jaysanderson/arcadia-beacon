@@ -1,7 +1,7 @@
 import { esc, trunc } from './lib.js';
 
-const PALETTE = ['#0b2530', '#143644', '#24566a', '#3f7388', '#6195a8', '#8cb2c1', '#b5ccd6', '#d6e3e9'];
-const SEM = { 'auto-renews': '#b54708', 'fixed term': '#2b3d5c', uncapped: '#b42318', capped: '#067647', met: '#067647', open: '#2b3d5c', overdue: '#b42318', won: '#067647', 'closed won': '#067647', lost: '#b42318', 'closed lost': '#b42318', stalled: '#b54708' };
+const PALETTE = ['#5b4cf0', '#0ea5e9', '#f97316', '#10b981', '#ec4899', '#a78bfa', '#f59e0b', '#94a3b8'];
+const SEM = { 'auto-renews': '#f97316', 'fixed term': '#5b4cf0', uncapped: '#e5484d', capped: '#10b981', met: '#10b981', open: '#5b4cf0', overdue: '#e5484d', won: '#10b981', 'closed won': '#10b981', lost: '#e5484d', 'closed lost': '#e5484d', stalled: '#f97316' };
 const colorFor = (label, i) => SEM[String(label).toLowerCase()] || PALETTE[i % PALETTE.length];
 const titleCase = (s) => (s === String(s).toLowerCase() || s !== String(s).toUpperCase()) ? String(s) : String(s).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\b(And|Of|The|To)\b/g, (m) => m.toLowerCase());
 
@@ -24,20 +24,20 @@ export function renderChart(c) {
     const cats = [...new Set(v.map((r) => r.question_category))];
     const vendors = [...new Set(v.map((r) => r.vendor))];
     return grouped(cats, vendors, (k, n) => v.filter((r) => r.question_category === k && r.vendor === n).reduce((a, r) => a + (Number(r.citations) || 0), 0),
-      (n) => (/corvexa/i.test(n) ? '#b42318' : '#067647'), (k) => String(k).replace(/_/g, ' ').replace(/^./, (m) => m.toUpperCase()), 'Citations across all probes in each buying-question category');
+      (n) => (/corvexa/i.test(n) ? '#f97316' : '#5b4cf0'), (k) => String(k).replace(/_/g, ' ').replace(/^./, (m) => m.toUpperCase()), 'Citations across all probes in each buying-question category');
   }
   if (c.mark === 'line' && c.color === 'landing_page' && v[0] && 'week_start' in v[0]) {
     const weeks = [...new Set(v.map((r) => String(r.week_start).slice(0, 10)))].sort();
     const pages = [...new Set(v.map((r) => r.landing_page))];
     return grouped(weeks, pages, (k, n) => v.filter((r) => String(r.week_start).slice(0, 10) === k && r.landing_page === n).reduce((a, r) => a + (Number(r.conversions) || 0), 0),
-      (n, i) => ['#0b2530', '#3f7388', '#b54708', '#8cb2c1'][i % 4], (k) => `${+k.slice(8, 10)} ${MON[+k.slice(5, 7) - 1]}`, 'Conversions per week, oldest to newest');
+      (n, i) => ['#5b4cf0', '#0ea5e9', '#f97316', '#10b981'][i % 4], (k) => `${+k.slice(8, 10)} ${MON[+k.slice(5, 7) - 1]}`, 'Conversions per week, oldest to newest');
   }
   if (c.mark === 'arc') {
     const rows = mergeCase(v, c.color, c.theta);
     const tot = rows.reduce((s, r) => s + r.n, 0) || 1;
     let acc = 0; const R = 54, C = 2 * Math.PI * R;
     const segs = rows.map((r, i) => { const len = (r.n / tot) * C; const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${colorFor(r.label, i)}" stroke-width="22" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-acc}" transform="rotate(-90 70 70)"/>`; acc += len; return s; }).join('');
-    return `<div class="donut-wrap"><svg viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="${esc(c.title)}">${segs}<text x="70" y="68" text-anchor="middle" style="font:600 26px Georgia,serif;fill:#0f1b2d">${tot}</text><text x="70" y="86" text-anchor="middle" style="font:11px system-ui;fill:#667085">total</text></svg><div class="legend">${rows.map((r, i) => `<div><span class="sw" style="background:${colorFor(r.label, i)}"></span>${esc(r.label)}<b>${r.n}</b></div>`).join('')}</div></div>`;
+    return `<div class="donut-wrap"><svg viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="${esc(c.title)}">${segs}<text x="70" y="68" text-anchor="middle" style="font:700 28px ui-sans-serif,system-ui,sans-serif;fill:#101828">${tot}</text><text x="70" y="86" text-anchor="middle" style="font:11px system-ui;fill:#667085">total</text></svg><div class="legend">${rows.map((r, i) => `<div><span class="sw" style="background:${colorFor(r.label, i)}"></span>${esc(r.label)}<b>${r.n}</b></div>`).join('')}</div></div>`;
   }
   if (c.mark === 'bar' && c.y && v[0] && typeof v[0][c.y] === 'string') {
     const rows = mergeCase(v, c.y, c.x); const max = Math.max(...rows.map((r) => r.n), 1);

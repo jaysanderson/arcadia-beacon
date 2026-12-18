@@ -12,7 +12,7 @@ function spark(c) {
   if (pts.length < 2) return '<div class="xs muted" style="margin-top:8px">One probe date so far; a trend needs two.</div>';
   const W = 220, H = 56, x = (i) => 8 + (i * (W - 16)) / (pts.length - 1), y = (v) => H - 8 - (v / 100) * (H - 16);
   const line = (key, col) => `<polyline fill="none" stroke="${col}" stroke-width="2.2" points="${pts.map((p, i) => `${x(i)},${y(pct(p[key], p.probes))}`).join(' ')}"/>${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(pct(p[key], p.probes))}" r="3" fill="${col}"/>`).join('')}`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Citation share by probe date">${line('corvexa', '#b42318')}${line('arcadia', '#0b7a6b')}</svg><div class="row xs muted" style="justify-content:space-between"><span>${esc(fmtDay(pts[0].date))}</span><span>${esc(fmtDay(pts[pts.length - 1].date))}</span></div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Citation share by probe date">${line('corvexa', '#f97316')}${line('arcadia', '#5b4cf0')}</svg><div class="row xs muted" style="justify-content:space-between"><span>${esc(fmtDay(pts[0].date))}</span><span>${esc(fmtDay(pts[pts.length - 1].date))}</span></div>`;
 }
 
 export async function render(root) {
@@ -30,7 +30,7 @@ export async function render(root) {
         const a = pct(c.arcadia, c.probes), v = pct(c.corvexa, c.probes);
         const owner = c.corvexa > c.arcadia ? ['red', 'Corvexa leads'] : c.arcadia > c.corvexa ? ['green', 'Arcadia leads'] : ['', 'Contested'];
         return `<div tabindex="0" role="button" class="card vcat ${sel === c.category ? 'sel' : ''}" data-c="${esc(c.category)}"><div class="card-h"><div><h3>${esc(nice(c.category))}</h3><div class="sub">${c.probes} probe${c.probes === 1 ? '' : 's'}</div></div><span class="chip ${owner[0]}">${owner[1]}</span></div>
-          <div class="card-b"><div class="vbar"><span>Arcadia</span><i class="tr"><b style="width:${a}%;background:#0b7a6b"></b></i><em>${c.arcadia} (${a}%)</em></div><div class="vbar"><span>Corvexa</span><i class="tr"><b style="width:${v}%;background:#b42318"></b></i><em>${c.corvexa} (${v}%)</em></div>${spark(c)}<div class="xs muted" style="margin-top:4px"><span style="color:#0b7a6b">&#9632;</span> Arcadia <span style="color:#b42318;margin-left:8px">&#9632;</span> Corvexa, share of probes citing each, by probe date</div></div></div>`;
+          <div class="card-b"><div class="vbar"><span>Arcadia</span><i class="tr"><b style="width:${a}%;background:#5b4cf0"></b></i><em>${c.arcadia} (${a}%)</em></div><div class="vbar"><span>Corvexa</span><i class="tr"><b style="width:${v}%;background:#f97316"></b></i><em>${c.corvexa} (${v}%)</em></div>${spark(c)}<div class="xs muted" style="margin-top:4px"><span style="color:#5b4cf0">&#9632;</span> Arcadia <span style="color:#f97316;margin-left:8px">&#9632;</span> Corvexa, share of probes citing each, by probe date</div></div></div>`;
       }).join('')}</div>
       <div id="drill" style="margin-top:18px"></div>
       <div class="marker neutral" style="margin-top:18px"><div><b>What this is.</b> The probe results and the assistants' answers are synthetic and disclosed. The probes are read from a structured table with SQL; the snapshots are documents the platform has chunked and indexed, so each citation resolves to the text of the answer. <a href="#/">See the matching cards on the Action board.</a></div></div>`;

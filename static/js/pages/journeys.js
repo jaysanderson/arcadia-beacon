@@ -33,7 +33,7 @@ export async function render(root, { q }) {
         const [lab, cls] = KIND[e.kind] || ['Step', ''];
         return `<li class="tl-item ${e.kind}"><div class="tl-dot"></div><div class="tl-body"><div class="row" style="gap:8px"><time>${esc(fmtDay(e.date))}</time><span class="chip ${cls}">${lab}</span></div><button class="tl-title" data-ev="${i}">${esc(e.title)}</button>${e.detail ? `<div class="small muted">${esc(e.detail)}</div>` : ''}</div></li>`;
       }).join('')}</ol>` : '<div class="state"><h3>No dated steps for this account</h3></div>';
-      $('#gq').innerHTML = `<details><summary class="small muted" style="cursor:pointer">Show the SPARQL</summary><pre class="mono" style="white-space:pre-wrap;background:#eef3f4;padding:12px;border-radius:8px;margin:10px 0">${esc(j.sparql)}</pre></details>
+      $('#gq').innerHTML = `<details><summary class="small muted" style="cursor:pointer">Show the SPARQL</summary><pre class="mono" style="white-space:pre-wrap;background:#f2f4f7;padding:12px;border-radius:8px;margin:10px 0">${esc(j.sparql)}</pre></details>
         ${j.graph.length && !j.graph[0].error ? `<table class="t"><thead><tr><th>Document</th><th>Objection</th><th>Competitor</th></tr></thead><tbody>${j.graph.map((g) => `<tr><td class="small">${esc(g.document)}</td><td class="small">${esc(g.objection || '-')}</td><td class="small">${esc(g.competitor || '-')}</td></tr>`).join('')}</tbody></table>` : `<div class="small muted">${j.graph[0]?.error ? 'The graph query did not return (status ' + esc(j.graph[0].error) + ').' : 'No documents are linked to this account in the graph.'}</div>`}`;
     } catch (e) { $('#tl').innerHTML = failure(e); $('#retry')?.addEventListener('click', () => show(name)); }
   }

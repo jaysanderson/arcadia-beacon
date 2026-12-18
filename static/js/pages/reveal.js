@@ -24,12 +24,12 @@ const MARKERS = [
 ];
 
 function arch() {
-  const box = (x, y, w, h, t, s, fill = '#fff', stroke = '#d6d0c0') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}"/><text class="h" x="${x + 14}" y="${y + 24}">${t}</text>${s.map((l, i) => `<text class="s" x="${x + 14}" y="${y + 44 + i * 16}">${l}</text>`).join('')}`;
+  const box = (x, y, w, h, t, s, fill = '#fff', stroke = '#d0d5dd') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}"/><text class="h" x="${x + 14}" y="${y + 24}">${t}</text>${s.map((l, i) => `<text class="s" x="${x + 14}" y="${y + 44 + i * 16}">${l}</text>`).join('')}`;
   const arrow = (x1, y1, x2, y2) => `<path d="M${x1},${y1} L${x2},${y2}" stroke="#7a8599" stroke-width="1.6" marker-end="url(#ah)"/>`;
   return `<svg viewBox="0 0 980 360" width="100%" role="img" aria-label="Architecture: browser to Beacon server to the data platform"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7a8599"/></marker></defs>
-    ${box(10, 120, 190, 110, 'Browser', ['Beacon interface', 'No keys, no platform URLs', 'Streams answers and runs'], '#fbfaf6')}
-    ${box(262, 100, 230, 150, 'Beacon server', ['Small proxy app', 'Holds the platform key as a', 'server-side secret', 'Pins the cheap model, reads it back', 'Counts metered gestures'], '#0f1b2d', '#0f1b2d').replace(/class="h"/g, 'class="h" style="fill:#f3efe6"').replace(/class="s"/g, 'class="s" style="fill:#aeb8cb"')}
-    <rect x="556" y="14" width="414" height="332" rx="14" fill="#f7efdd" stroke="#ecd9ae"/><text class="h" x="574" y="40" style="fill:#7a5313">Progress Data Platform (one project)</text>
+    ${box(10, 120, 190, 110, 'Browser', ['Beacon interface', 'No keys, no platform URLs', 'Streams answers and runs'], '#f9fafb')}
+    ${box(262, 100, 230, 150, 'Beacon server', ['Small proxy app', 'Holds the platform key as a', 'server-side secret', 'Pins the cheap model, reads it back', 'Counts metered gestures'], '#101828', '#101828').replace(/class="h"/g, 'class="h" style="fill:#ffffff"').replace(/class="s"/g, 'class="s" style="fill:#98a2b3"')}
+    <rect x="556" y="14" width="414" height="332" rx="14" fill="#eeedfe" stroke="#d4cffc"/><text class="h" x="574" y="40" style="fill:#3f30c4">Progress Data Platform (one project)</text>
     ${box(576, 58, 180, 130, 'Data', ['Structured tables', 'Documents and chunks', 'Fact extraction', 'Knowledge graph'])}
     ${box(776, 58, 178, 130, 'Query', ['Catalog SQL and SPARQL', 'Retrieval and search', 'Saved visualisations', 'Grounded answers'])}
     ${box(576, 204, 180, 128, 'Act', ['Agents and test runs', 'Assisted writing', 'Per-project MCP endpoint'])}
@@ -39,14 +39,14 @@ function arch() {
 }
 
 function archM() {
-  const box = (x, y, w, h, t, ls, fill = '#fff', stroke = '#d6d0c0', dark = false) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}"/><text class="h" x="${x + 14}" y="${y + 24}"${dark ? ' style="fill:#f3efe6"' : ''}>${t}</text>${ls.map((l, i) => `<text class="s" x="${x + 14}" y="${y + 44 + i * 16}"${dark ? ' style="fill:#aeb8cb"' : ''}>${l}</text>`).join('')}`;
+  const box = (x, y, w, h, t, ls, fill = '#fff', stroke = '#d0d5dd', dark = false) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}"/><text class="h" x="${x + 14}" y="${y + 24}"${dark ? ' style="fill:#ffffff"' : ''}>${t}</text>${ls.map((l, i) => `<text class="s" x="${x + 14}" y="${y + 44 + i * 16}"${dark ? ' style="fill:#98a2b3"' : ''}>${l}</text>`).join('')}`;
   const down = (x, y1, y2) => `<path d="M${x},${y1} L${x},${y2}" stroke="#7a8599" stroke-width="1.6" marker-end="url(#ahm)"/>`;
   return `<svg viewBox="0 0 360 640" width="100%" role="img" aria-label="Architecture: browser to Beacon server to the data platform"><defs><marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7a8599"/></marker></defs>
-    ${box(10, 8, 340, 84, 'Browser', ['Beacon interface', 'No keys, no platform URLs'], '#fbfaf6')}
+    ${box(10, 8, 340, 84, 'Browser', ['Beacon interface', 'No keys, no platform URLs'], '#f9fafb')}
     ${down(180, 94, 128)}<text class="s" x="190" y="116">HTTPS</text>
-    ${box(10, 130, 340, 118, 'Beacon server', ['Small proxy app', 'Holds the platform key as a server-side secret', 'Pins the cheap model, reads it back', 'Counts metered gestures'], '#0f1b2d', '#0f1b2d', true)}
+    ${box(10, 130, 340, 118, 'Beacon server', ['Small proxy app', 'Holds the platform key as a server-side secret', 'Pins the cheap model, reads it back', 'Counts metered gestures'], '#101828', '#101828', true)}
     ${down(180, 250, 284)}<text class="s" x="190" y="272">API, key</text>
-    <rect x="10" y="286" width="340" height="346" rx="14" fill="#f7efdd" stroke="#ecd9ae"/><text class="h" x="24" y="312" style="fill:#7a5313">Progress Data Platform</text>
+    <rect x="10" y="286" width="340" height="346" rx="14" fill="#eeedfe" stroke="#d4cffc"/><text class="h" x="24" y="312" style="fill:#3f30c4">Progress Data Platform</text>
     ${box(22, 328, 158, 140, 'Data', ['Structured tables', 'Documents, chunks', 'Fact extraction', 'Knowledge graph'])}
     ${box(188, 328, 150, 140, 'Query', ['SQL and SPARQL', 'Retrieval, search', 'Visualisations', 'Grounded answers'])}
     ${box(22, 480, 158, 140, 'Act', ['Agents, test runs', 'Assisted writing', 'MCP endpoint'])}

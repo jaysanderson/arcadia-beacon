@@ -29,7 +29,7 @@ export async function render(root) {
       $('#agent').innerHTML = `<div class="row" style="gap:6px;margin-bottom:8px"><span class="chip blue">Scheduled agent</span><span class="chip ${a.enabled ? 'green' : 'amber'}">${a.enabled ? 'Schedule on' : 'Dormant by design'}</span><span class="chip">${esc(a.model_id || '')}</span></div>
         <p class="small" style="margin:0 0 8px">${esc(a.description || 'Reads campaigns, pipeline, calls, content and AI visibility, then returns findings with evidence and a recommended action.')}</p>
         <div class="small"><b>Schedule:</b> ${a.schedule_text ? esc(a.schedule_text) : 'None. Runs when asked.'}</div>
-        <details style="margin:8px 0"><summary class="small muted" style="cursor:pointer">System prompt</summary><p class="small" style="white-space:pre-wrap;background:#eef3f4;padding:10px 12px;border-radius:8px;margin:8px 0 0;max-height:240px;overflow:auto">${esc(a.system_prompt || '')}</p></details>
+        <details style="margin:8px 0"><summary class="small muted" style="cursor:pointer">System prompt</summary><p class="small" style="white-space:pre-wrap;background:#f2f4f7;padding:10px 12px;border-radius:8px;margin:8px 0 0;max-height:240px;overflow:auto">${esc(a.system_prompt || '')}</p></details>
         <button class="btn primary" id="fire" data-id="${a.id}" style="width:100%;margin-top:6px">Fire a test run now</button>
         <p class="xs muted" style="margin:8px 0 0">One agent run on the cheapest model: it runs four queries, then writes its findings. One to two minutes, up to about one US cent. The weekly schedule is off on purpose, so this demo never acts on its own.</p>
         <div id="runs" style="margin-top:12px"></div>`;
