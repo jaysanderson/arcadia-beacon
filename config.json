@@ -1,0 +1,18 @@
+{
+ "tables": {
+  "campaigns": "resources.marketingcampaign",
+  "opportunities": "resources.salesopportunity",
+  "web_analytics": "resources.weeklytrafficmetrics",
+  "llm_visibility": "resources.questioninteraction"
+ },
+ "agents": {
+  "insight": "marketing-insight",
+  "chat": "marketing-chat"
+ },
+ "viz": {
+  "objections": "fee30f1d12ab792a572f0bf7e49fa092afcb6912250afa9746da93100ad6f12c",
+  "visibility": "b8dbcaea9d120827d9587f003ee2fe0d60f93add592fdb382b5efb0930ab0776",
+  "campaigns": "ff3c3db21a6523cce41c4eefb55236c680fcdc084bd852809b3515e42fa7d404",
+  "ga_trend": "11ef8f491fd2bb7705d7d6e2c486c2fdbeda2108d47f202460142f9631e3716e"
+ }
+}

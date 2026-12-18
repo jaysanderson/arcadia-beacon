@@ -83,7 +83,7 @@ async def catalogue() -> list[dict[str, Any]]:
     )
 
 
-async def _rows(table_key: str, extra: str = "", limit: int = 200) -> list[dict[str, Any]]:
+async def _rows(table_key: str, extra: str = "", limit: int = 100) -> list[dict[str, Any]]:
     return await pdp.sql(f"SELECT * FROM {T[table_key]} {extra} LIMIT {limit}")
 
 
@@ -147,7 +147,7 @@ _TABLE_KEYS = ["campaigns", "opportunities", "web_analytics", "llm_visibility", 
 async def evidence_table(table: str, ref: str = "") -> dict[str, Any]:
     if table not in _TABLE_KEYS:
         raise HTTPException(404, "Unknown table")
-    rows = await _rows(table, limit=120)
+    rows = await _rows(table, limit=100)
     toks = [t for t in re.findall(r"[A-Za-z0-9_\-]{4,}", ref.lower()) if t not in (table, "rows", "row", "table")]
     hit = [r for r in rows if toks and all(any(t in str(v).lower() for v in r.values()) for t in toks)]
     if not hit and toks:
@@ -158,15 +158,16 @@ async def evidence_table(table: str, ref: str = "") -> dict[str, Any]:
 
 # ---------- action board ----------
 
-_MONEY = re.compile(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s?([kKmM])?")
+_MONEY = re.compile(r"(?:\$\s?|\bAUD\s?)(\d[\d,]*(?:\.\d+)?)\s?([kKmM]\b)?|(\d[\d,]*(?:\.\d+)?)\s?([kKmM])?\s?AUD\b")
 _TOK = re.compile(r"\b(?:DEMO|LOSS|REF|SF|EVT|SNAP|WEB|DOC)-[A-Za-z0-9\-_.]+", re.I)
 
 
 def _value_aud(text: str) -> float:
     best = 0.0
     for m in _MONEY.finditer(text or ""):
-        v = float(m.group(1).replace(",", ""))
-        v *= {"k": 1e3, "m": 1e6}.get((m.group(2) or "").lower(), 1)
+        num, suf = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        v = float(num.replace(",", ""))
+        v *= {"k": 1e3, "m": 1e6}.get((suf or "").lower(), 1)
         best = max(best, v)
     return best
 
@@ -236,6 +237,8 @@ async def board() -> dict[str, Any]:
         for i, r in enumerate(arr):
             v = max(_value_aud(str(r.get("value_rationale", ""))), _value_aud(str(r.get("finding", ""))))
             ev = [e for item in (r.get("evidence") or []) for e in resolve_evidence(cat, item)]
+            _seen: set[str] = set()
+            ev = [e for e in ev if not ((k := e.get("id") or e.get("table") or e["label"]) in _seen or _seen.add(k))]
             cards.append({
                 "key": f"{x['id'][:8]}-{i}", "finding": r.get("finding"), "evidence": ev,
                 "recommended_action": r.get("recommended_action"), "value_rationale": r.get("value_rationale"),
@@ -250,7 +253,7 @@ async def board() -> dict[str, Any]:
     return {"insights": [], "run": None, "state": "no-run", "agent_id": aid}
 
 
-INSIGHT_PROMPT_FMT = "Today is {d}. Run the weekly marketing insight scan now."
+INSIGHT_PROMPT_FMT = "Today is {d}. Produce this week's insight records now."
 
 
 # ---------- pipeline and analytics ----------
