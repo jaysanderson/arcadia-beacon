@@ -1,6 +1,6 @@
 import { $, $$, api, icon, esc } from './lib.js';
 import { openReveal } from './pages/reveal.js';
-import { openEvidence } from './evidence.js';
+import { openEvidence, closeEvidence } from './evidence.js';
 import { labelsReady } from './labels.js';
 
 const ROUTES = [
@@ -100,7 +100,7 @@ function init() {
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('#quick-q').focus(); }
   });
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => { closeEvidence(); route(); });
   route();
   heartbeat();
 }

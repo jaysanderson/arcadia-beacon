@@ -24,6 +24,8 @@ export function clean(text) {
   s = s.replace(UUID_RE, (m) => { const id = (m.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i) || [''])[0]; const r = recFor(id + '.json'); return r && r.label && !/^Structured record$/.test(r.label) ? r.label : 'a structured record'; });
   s = s.replace(/`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\s*[:=]\s*(true|false)`/gi, (_, w, v) => `${w.replace(/_/g, ' ')}: ${/^true$/i.test(v) ? 'yes' : 'no'}`);
   s = s.replace(/`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`/g, (_, w) => w.replace(/_/g, ' '));
+  s = s.replace(/\b[Aa]ssistant[_ ]([abAB])\b/g, (_, l) => `Assistant ${l.toUpperCase()}`);
+  s = s.replace(/\b(cited|mentioned|recommended) (was|is|were) (True|False)\b/g, (_, a, b, v) => `${a} ${b} ${v.toLowerCase()}`);
   s = s.replace(DOUBLE_RE, '$1 (');
   s = s.replace(CAPS_RE, (run) => (/[a-z]/.test(run) || /^(?:\b[A-Z]{1,2}\b[.,]?\s*)+$/.test(run) || /^(?:[A-Z]{2,5}\s+)*(?:AUD|SQL)/.test(run) ? run : smartCase(run.replace(/[,.]$/, '')) + (/[,.]$/.test(run) ? run.slice(-1) : '')));
   s = s.replace(/\b[a-z]+(?:_[a-z]+)+\b/g, (w) => w.replace(/_/g, ' '));

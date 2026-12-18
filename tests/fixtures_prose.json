@@ -59,5 +59,19 @@
    "corvexa cited: yes",
    "arcadia cited: no"
   ]
+ },
+ {
+  "name": "assistant-letters-and-bool",
+  "raw": "Assistant_a and assistant b disagree: corvexa cited was True for Assistant_b.",
+  "absent": [
+   "Assistant_a",
+   "assistant b",
+   "was True"
+  ],
+  "present": [
+   "Assistant A",
+   "Assistant B",
+   "cited was true"
+  ]
  }
 ]
