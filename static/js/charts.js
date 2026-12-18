@@ -46,7 +46,7 @@ export function renderChart(c) {
   const rows0 = mergeCase(v, c.x, c.y);
   if (rows0.length > 5 && !rows0.every((r) => /^\d{4}-\d{2}$/.test(r.label))) {
     const mx = Math.max(...rows0.map((r) => r.n), 1);
-    const fmt = (n) => (/aud|pipeline|spend|value/i.test(c.y) ? (n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : n >= 1e3 ? '$' + Math.round(n / 1e3).toLocaleString('en-AU') + 'k' : '$' + n) : n.toLocaleString('en-AU'));
+    const fmt = (n) => (/aud|pipeline|spend|value/i.test(c.y) ? (n >= 1e6 ? '$' + (Math.round(n / 1e4) / 100).toFixed(2) + 'm' : n >= 1e3 ? '$' + Math.round(n / 1e3).toLocaleString('en-AU') + 'k' : '$' + n) : n.toLocaleString('en-AU'));
     return `<div class="chart">${rows0.map((r) => `<div class="hbar" title="${esc(r.label)}: ${esc(fmt(r.n))}"><span class="nm">${esc(trunc(r.label, 30))}</span><span class="tr"><i style="width:${(r.n / mx) * 100}%"></i></span><span class="n">${esc(fmt(r.n))}</span></div>`).join('')}</div>`;
   }
   const rows = rows0; if (rows.every((r) => /^\d{4}-\d{2}$/.test(r.label))) rows.sort((a, b) => a.label.localeCompare(b.label)); const max = Math.max(...rows.map((r) => r.n), 1);

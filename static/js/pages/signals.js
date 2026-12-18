@@ -7,7 +7,7 @@ import { renderRun, pollRun } from '../agentpanel.js';
 export async function render(root) {
   await labelsReady();
   root.innerHTML = `<div class="page-head"><div><div class="eyebrow">Investigate</div><h1>Signals</h1>
-    <p>Competitor and market findings held in the project as dated, source-tagged documents, and the insight agent that reads them every week alongside your own data.</p></div></div>
+    <p>Competitor and market findings held in the project as dated, source-tagged documents, and the insight agent that can read them alongside your own data. It can run on a weekly schedule; in this demo the schedule is off and runs are fired on demand.</p></div></div>
     <div class="grid g-main"><div class="stack"><div class="card"><div class="card-h"><div><h2>Market and competitor feed</h2><div class="sub">Each card is a document in the project. Select one to read the passages and the facts extracted from it.</div></div></div><div class="card-b" id="feed">${loading(3, 110)}</div></div></div>
     <div class="stack" style="align-self:start"><div class="card"><div class="card-h"><div><h3>Insight agent</h3><div class="sub">Scheduled weekly, switched off on purpose</div></div></div><div class="card-b" id="agent">${loading(2, 60)}</div></div>
       <div class="card"><div class="card-h"><div><h3>Run trace</h3><div class="sub" id="rsub">Fire a run to see every step</div></div></div><div class="card-b" id="trace"><div class="small muted">The trace is the receipt: every query the agent ran, what it cost, and what it returned.</div></div></div></div></div>`;
@@ -31,7 +31,7 @@ export async function render(root) {
         <div class="small"><b>Schedule:</b> ${a.schedule_text ? esc(a.schedule_text) : 'None. Runs when asked.'}</div>
         <details style="margin:8px 0"><summary class="small muted" style="cursor:pointer">System prompt</summary><p class="small" style="white-space:pre-wrap;background:#eef3f4;padding:10px 12px;border-radius:8px;margin:8px 0 0;max-height:240px;overflow:auto">${esc(a.system_prompt || '')}</p></details>
         <button class="btn primary" id="fire" data-id="${a.id}" style="width:100%;margin-top:6px">Fire a test run now</button>
-        <p class="xs muted" style="margin:8px 0 0">One agent run on the cheapest model: it runs four queries, then writes its findings. One to two minutes, a few tenths of a US cent. The weekly schedule is off on purpose, so this demo never acts on its own.</p>
+        <p class="xs muted" style="margin:8px 0 0">One agent run on the cheapest model: it runs four queries, then writes its findings. One to two minutes, up to about one US cent. The weekly schedule is off on purpose, so this demo never acts on its own.</p>
         <div id="runs" style="margin-top:12px"></div>`;
       const runs = d.runs.filter((r) => r.agent_id === a.id);
       $('#runs').innerHTML = runs.length ? `<div class="xs muted lbl2">Recent runs</div>${runs.slice(0, 5).map((r) => `<button class="runrow" data-run="${r.id}" data-agent="${r.agent_id}"><span>${esc(fmtTime(r.started))}</span><span class="chip ${r.status === 'succeeded' ? 'green' : r.status === 'failed' ? 'red' : 'amber'}">${esc(r.status)}</span></button>`).join('')}` : '';

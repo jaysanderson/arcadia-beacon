@@ -73,5 +73,15 @@
    "Assistant B",
    "cited was true"
   ]
+ },
+ {
+  "name": "ratio-one-decimal",
+  "raw": "A campaign sourcing $535,000 in pipeline for $12,000 spend, a ratio of 44.58",
+  "absent": [
+   "44.58"
+  ],
+  "present": [
+   "ratio of 44.6x"
+  ]
  }
 ]

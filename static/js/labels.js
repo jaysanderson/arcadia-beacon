@@ -26,6 +26,7 @@ export function clean(text) {
   s = s.replace(/`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`/g, (_, w) => w.replace(/_/g, ' '));
   s = s.replace(/\b[Aa]ssistant[_ ]([abAB])\b/g, (_, l) => `Assistant ${l.toUpperCase()}`);
   s = s.replace(/\b(cited|mentioned|recommended) (was|is|were) (True|False)\b/g, (_, a, b, v) => `${a} ${b} ${v.toLowerCase()}`);
+  s = s.replace(/\b(ratio of )(\d+\.\d{2,})(?!\d|x)/g, (_, a, n) => `${a}${(+n).toFixed(1)}x`);
   s = s.replace(DOUBLE_RE, '$1 (');
   s = s.replace(CAPS_RE, (run) => (/[a-z]/.test(run) || /^(?:\b[A-Z]{1,2}\b[.,]?\s*)+$/.test(run) || /^(?:[A-Z]{2,5}\s+)*(?:AUD|SQL)/.test(run) ? run : smartCase(run.replace(/[,.]$/, '')) + (/[,.]$/.test(run) ? run.slice(-1) : '')));
   s = s.replace(/\b[a-z]+(?:_[a-z]+)+\b/g, (w) => w.replace(/_/g, ' '));
