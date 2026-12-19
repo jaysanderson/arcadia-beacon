@@ -39,3 +39,20 @@ All data is synthetic and disclosed. The insight agent is dormant by design (sch
 the board shows its latest on-demand run. Event ROI drill-down lands with the next data phase. The visibility probes and
 analytics collection are assumed already run; no live integrations exist. Agent output can be wrong, so the evidence
 chips are the check. The platform is US-region only today (sandbox note, say it if residency comes up).
+
+
+## BI feeds (Domo) - optional two-minute beat
+
+Beacon can serve its data to a BI tool. Pull: authenticated feeds at `/api/feeds/<name>.json` and `.csv` (campaign_pipeline,
+weekly_traffic, opportunities_by_stage, insight_findings, llm_visibility); the column list is at `/api/feeds`. Auth is a
+dedicated bearer token (or HTTP Basic with the token as the password), minted separately from the platform key. Reads are catalog
+SQL, so they are unmetered; each feed is capped at 100 rows and rate limited (60 requests a minute).
+Push: set `DOMO_WEBHOOK_URL` (and optionally `DOMO_WEBHOOK_SECRET`) and every insight run started in Beacon posts its findings to
+Domo as flat JSON rows when it finishes. Until a URL is set nothing is sent; Governance and the reveal say which state it is in.
+
+```
+curl -s -H "Authorization: Bearer $FEED_TOKEN" https://arcadia-beacon.fly.dev/api/feeds/campaign_pipeline.json
+```
+
+Say: "The platform's governed tables, served to any BI tool, with the platform key never leaving the server." The Domo-side
+connector (JSON No Code, basic auth against the feed URL) is configured once a Domo instance is available.

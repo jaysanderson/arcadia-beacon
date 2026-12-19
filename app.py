@@ -26,6 +26,7 @@ import clean  # noqa: E402
 import docs  # noqa: E402
 import meter  # noqa: E402
 import pdp  # noqa: E402
+import feeds  # noqa: E402
 import studio  # noqa: E402
 import threads  # noqa: E402
 from config import AGENT_NAMES, T, VIZ  # noqa: E402
@@ -66,6 +67,9 @@ def _stream(gen: AsyncIterator[bytes]) -> StreamingResponse:
 
 async def _cat() -> dict[str, Any]:
     return await docs.load()
+
+
+feeds.make_routes(app, lambda: board())
 
 
 @app.get("/api/health")
@@ -248,6 +252,35 @@ async def _agent_id(role: str) -> str | None:
     return None
 
 
+async def _cards_for_run(aid: str, run_id: str, cat: dict[str, Any]) -> dict[str, Any] | None:
+    run = _condense(await pdp.get_json(f"{pdp.PROJ}/agents/{aid}/runs/{run_id}"))
+    arr = parse_insights(run.get("final"))
+    if arr is None:
+        return None
+    cards = []
+    for i, r in enumerate(arr):
+        v = max(_value_aud(str(r.get("value_rationale", ""))), _value_aud(str(r.get("finding", ""))))
+        ev = [e for item in (r.get("evidence") or []) for e in resolve_evidence(cat, item)]
+        _seen: set[str] = set()
+        ev = [e for e in ev if not ((k := e.get("id") or e.get("table") or e["label"]) in _seen or _seen.add(k))]
+        cards.append({
+            "key": f"{run_id[:8]}-{i}", "finding": r.get("finding"), "evidence": ev,
+            "recommended_action": r.get("recommended_action"), "value_rationale": r.get("value_rationale"),
+            "confidence": str(r.get("confidence", "")).lower(), "value_aud": v,
+        })
+    cw = {"high": 3, "medium": 2, "low": 1}
+    cards.sort(key=lambda c: (cw.get(c["confidence"], 0) >= 2, c["value_aud"], cw.get(c["confidence"], 0)), reverse=True)
+    return {
+        "insights": clean.scrub_any(cards), "state": "ok", "agent_id": aid,
+        "run": {"id": run_id, "started": run["started"], "finished": run["finished"], "usage": run["usage"], "steps": len(run["steps"])},
+    }
+
+
+async def _board_for_run(run_id: str) -> dict[str, Any] | None:
+    aid = await _agent_id("insight")
+    return await _cards_for_run(aid, run_id, await _cat()) if aid else None
+
+
 @app.get("/api/board")
 async def board() -> dict[str, Any]:
     aid = await _agent_id("insight")
@@ -259,27 +292,9 @@ async def board() -> dict[str, Any]:
     for x in runs[:6]:
         if x.get("status") != "succeeded":
             continue
-        run = _condense(await pdp.get_json(f"{pdp.PROJ}/agents/{aid}/runs/{x['id']}"))
-        arr = parse_insights(run.get("final"))
-        if arr is None:
-            continue
-        cards = []
-        for i, r in enumerate(arr):
-            v = max(_value_aud(str(r.get("value_rationale", ""))), _value_aud(str(r.get("finding", ""))))
-            ev = [e for item in (r.get("evidence") or []) for e in resolve_evidence(cat, item)]
-            _seen: set[str] = set()
-            ev = [e for e in ev if not ((k := e.get("id") or e.get("table") or e["label"]) in _seen or _seen.add(k))]
-            cards.append({
-                "key": f"{x['id'][:8]}-{i}", "finding": r.get("finding"), "evidence": ev,
-                "recommended_action": r.get("recommended_action"), "value_rationale": r.get("value_rationale"),
-                "confidence": str(r.get("confidence", "")).lower(), "value_aud": v,
-            })
-        cw = {"high": 3, "medium": 2, "low": 1}
-        cards.sort(key=lambda c: (cw.get(c["confidence"], 0) >= 2, c["value_aud"], cw.get(c["confidence"], 0)), reverse=True)
-        return {
-            "insights": clean.scrub_any(cards), "state": "ok", "agent_id": aid,
-            "run": {"id": x["id"], "started": run["started"], "finished": run["finished"], "usage": run["usage"], "steps": len(run["steps"])},
-        }
+        got = await _cards_for_run(aid, x["id"], cat)
+        if got is not None:
+            return got
     return {"insights": [], "run": None, "state": "no-run", "agent_id": aid}
 
 
@@ -697,6 +712,8 @@ async def fire(agent_id: str, request: Request) -> dict[str, Any]:
             raise HTTPException(400, "Give the agent a task of 1 to 400 characters")
     meter.take("agent")
     r = await pdp.post_json(f"{pdp.PROJ}/agents/{agent_id}/test", {"prompt": prompt}, timeout=30)
+    if a["fixed_prompt"] and feeds.webhook_url():
+        asyncio.create_task(feeds.push_when_done(r["id"], agent_id, _board_for_run))
     return {"run_id": r["id"], "agent_id": agent_id, "status": r.get("status"), "model": a["model_id"]}
 
 
@@ -863,7 +880,7 @@ async def governance() -> dict[str, Any]:
          "label": "Service key (API)" if p["id"] == pdp.KEY_PRINCIPAL else "Project owner"}
         for p in prin.get("data", [])
     ]
-    return {"events": events, "principals": principals, "pins": pins, "pin": pdp.PIN_MODEL, "meter": meter.snapshot()}
+    return {"events": events, "principals": principals, "pins": pins, "pin": pdp.PIN_MODEL, "meter": meter.snapshot(), "feeds": feeds.status()}
 
 
 # ---------- reveal (live MCP tools/list) ----------

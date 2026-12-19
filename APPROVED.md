@@ -1,6 +1,20 @@
 # APPROVED - Beacon (Marketing Intelligence Studio for Arcadia Software, on the Progress Data Platform)
 
-**Date:** 19 Dec 2026 (AEDT)
+**Date:** 19 Dec 2026 (AEDT); re-certified same day after two GM-directed material changes (below)
+**Re-certification (19 Dec 2026, second seal):** (1) full visual retheme to the modern-martech
+bar (GM directive) - light surfaces, indigo primary, orange competitor accent, WCAG contrast
+fixes; theme-only, no copy/logic/number changes; beacon-dop room-test PASS, beacon-qa
+regression PASS. (2) NEW "Threads" page (GM commission) - knowledge-graph cross-silo threads
+("linked through extracted facts"): entity picker -> live SPARQL+SQL hops labelled by engine,
+honest dashed gap nodes with positive-control-proven absence, value rollup + agent action
+quoted only from a matching board card, every node opening real evidence, zero model calls.
+Builder's worked queries live-verified (threads-graph-queries.md); beacon-dop visual PASS at
+both widths; beacon-qa functional PASS (all starters, drawers, arithmetic agreeing across
+surfaces); lead eyeballed the deployed pricing and Corvexa threads. Known accepted: connector
+lines can cross cards on dense threads (edge-routing engine not warranted); campaign_mentioned
+edges are display-only free text; the compliance thread's snapshot doc arrives with Phase 2.
+
+**Original certification:**
 **Live:** https://arcadia-beacon.fly.dev (Fly org arag-sales-engineering, Sydney; repo jaysanderson/arcadia-beacon, private)
 **Code state at approval:** code freeze of 19 Dec 2026 (post DoP copy round)
 **Platform:** PDP project "Marketing Intelligence - Arcadia" (15f12058), 44-resource disclosed-synthetic corpus, ten agents pinned to cheapest capable models before first upload.
