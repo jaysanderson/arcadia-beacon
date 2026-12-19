@@ -6,4 +6,3 @@ __pycache__/
 .venv/
 shots/
 .DS_Store
-tools/out/
