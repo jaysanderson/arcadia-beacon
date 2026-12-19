@@ -26,7 +26,6 @@ import clean  # noqa: E402
 import docs  # noqa: E402
 import meter  # noqa: E402
 import pdp  # noqa: E402
-import feeds  # noqa: E402
 import studio  # noqa: E402
 import threads  # noqa: E402
 from config import AGENT_NAMES, T, VIZ  # noqa: E402
@@ -67,9 +66,6 @@ def _stream(gen: AsyncIterator[bytes]) -> StreamingResponse:
 
 async def _cat() -> dict[str, Any]:
     return await docs.load()
-
-
-feeds.make_routes(app, lambda: board())
 
 
 @app.get("/api/health")
@@ -274,11 +270,6 @@ async def _cards_for_run(aid: str, run_id: str, cat: dict[str, Any]) -> dict[str
         "insights": clean.scrub_any(cards), "state": "ok", "agent_id": aid,
         "run": {"id": run_id, "started": run["started"], "finished": run["finished"], "usage": run["usage"], "steps": len(run["steps"])},
     }
-
-
-async def _board_for_run(run_id: str) -> dict[str, Any] | None:
-    aid = await _agent_id("insight")
-    return await _cards_for_run(aid, run_id, await _cat()) if aid else None
 
 
 @app.get("/api/board")
@@ -712,8 +703,6 @@ async def fire(agent_id: str, request: Request) -> dict[str, Any]:
             raise HTTPException(400, "Give the agent a task of 1 to 400 characters")
     meter.take("agent")
     r = await pdp.post_json(f"{pdp.PROJ}/agents/{agent_id}/test", {"prompt": prompt}, timeout=30)
-    if a["fixed_prompt"] and feeds.webhook_url():
-        asyncio.create_task(feeds.push_when_done(r["id"], agent_id, _board_for_run))
     return {"run_id": r["id"], "agent_id": agent_id, "status": r.get("status"), "model": a["model_id"]}
 
 
@@ -880,7 +869,7 @@ async def governance() -> dict[str, Any]:
          "label": "Service key (API)" if p["id"] == pdp.KEY_PRINCIPAL else "Project owner"}
         for p in prin.get("data", [])
     ]
-    return {"events": events, "principals": principals, "pins": pins, "pin": pdp.PIN_MODEL, "meter": meter.snapshot(), "feeds": feeds.status()}
+    return {"events": events, "principals": principals, "pins": pins, "pin": pdp.PIN_MODEL, "meter": meter.snapshot()}
 
 
 # ---------- reveal (live MCP tools/list) ----------
