@@ -35,6 +35,7 @@ NAMES = {
     "weekly_traffic": "Beacon - weekly web traffic",
     "insight_findings": "Beacon - insight agent findings",
     "llm_visibility": "Beacon - AI answer visibility",
+    "llm_citations": "Beacon - AI citations by vendor",
 }
 
 
@@ -54,13 +55,25 @@ async def dataset(name: str) -> list[dict]:
             sp, pl = float(r.get("spend_aud") or 0), float(r.get("pipeline_aud") or 0)
             r["pipeline_aud"] = pl
             r["pipeline_per_dollar"] = round(pl / sp, 1) if sp else 0.0
+            r["pipeline_status"] = "Sourced pipeline" if pl > 0 else "No pipeline sourced"
         return rows
     if name == "opportunities_by_stage":
         return await pdp.sql(f"SELECT stage, COUNT(*) AS opps, SUM(value_aud) AS value_aud FROM {T['opportunities']} GROUP BY stage ORDER BY stage LIMIT {LIMIT}")
     if name == "weekly_traffic":
         return _clean(await pdp.sql(f"SELECT * FROM {T['web_analytics']} ORDER BY week_start LIMIT {LIMIT}"))
     if name == "llm_visibility":
-        return _clean(await pdp.sql(f"SELECT * FROM {T['llm_visibility']} ORDER BY probe_date LIMIT {LIMIT}"))
+        rows = _clean(await pdp.sql(f"SELECT * FROM {T['llm_visibility']} ORDER BY probe_date LIMIT {LIMIT}"))
+        for r in rows:  # 1/0 twins of the boolean columns so Domo can sum them into citation counts
+            for k in ("arcadia_cited", "corvexa_cited"):
+                r[k + "_flag"] = 1 if str(r.get(k)).lower() == "true" else 0
+        return rows
+    if name == "llm_citations":
+        out = []
+        for r in await dataset("llm_visibility"):
+            for vendor, key in (("Arcadia", "arcadia_cited_flag"), ("Corvexa", "corvexa_cited_flag")):
+                out.append({"probe_date": r.get("probe_date"), "question_category": r.get("question_category"),
+                            "llm_name": r.get("llm_name"), "vendor": vendor, "cited": r.get(key)})
+        return out
     if name == "insight_findings":
         b = await beacon.board()
         run = b.get("run") or {}

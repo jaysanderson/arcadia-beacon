@@ -29,7 +29,7 @@ def rd(p):
 
 out = tempfile.mkdtemp()
 r = subprocess.run([sys.executable, str(HERE / "tools" / "domo_push.py"), "--csv", out], capture_output=True, text=True, env=os.environ)
-check("--csv exits cleanly and writes five files", r.returncode == 0 and len(list(Path(out).glob("*.csv"))) == 5, r.stderr[-300:])
+check("--csv exits cleanly and writes six files", r.returncode == 0 and len(list(Path(out).glob("*.csv"))) == 6, r.stderr[-300:])
 D = {p.stem: rd(p) for p in Path(out).glob("*.csv")}
 
 
@@ -46,7 +46,7 @@ check("opportunities_by_stage sums to every opportunity and its value", sum(int(
 check("opportunity ground truth: 8 opportunities, $2,955,000", int(opp["n"]) == 8 and round(float(opp["v"])) == 2955000)
 top = max(D["campaign_pipeline"], key=lambda x: float(x["pipeline_per_dollar"] or 0))
 check("campaign feed carries the 44.6x webinar row", top["campaign_id"] == "CMP-004" and float(top["pipeline_per_dollar"]) == 44.6, str(top))
-check("campaign columns", list(D["campaign_pipeline"][0]) == ["campaign_id", "campaign_name", "campaign_type", "channel", "spend_aud", "opps", "pipeline_aud", "pipeline_per_dollar"])
+check("campaign columns", list(D["campaign_pipeline"][0]) == ["campaign_id", "campaign_name", "campaign_type", "channel", "spend_aud", "opps", "pipeline_aud", "pipeline_per_dollar", "pipeline_status"])
 f = D["insight_findings"]
 check("findings: one row per finding, each with run id and timestamp", len(f) >= 1 and all(x["run_id"] and x["run_started"] and x["finding"] for x in f))
 check("findings columns", list(f[0]) == ["run_id", "run_started", "rank", "finding", "confidence", "value_cited_aud", "recommended_action", "evidence_count"])

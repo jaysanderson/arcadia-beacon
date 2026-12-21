@@ -67,4 +67,12 @@ platform call; corpus disclosed synthetic. PDP only - no ARAG.
   any defective draft with findings and a one-click retry (witnessed live). Demo guidance:
   pre-generate the QBR or start it in the first minute (5-15 min).
 
+## Config activation, 21 Dec 2026 (no code change)
+`DOMO_WEBHOOK_URL` and `DOMO_WEBHOOK_SECRET` were set as Fly secrets, activating the already
+certified feeds feature (code at 418a7d9 unchanged). The target is a JSON Webhook dataset in the
+demo Domo instance. Notes: `push-latest` skips a run it has already pushed in the current machine
+lifetime (the memory is cleared by a machine restart), and Domo appends rows, so a repeat push adds
+copies. The local `tools/domo_push.py` gained a pipeline_status column, two cited-flag columns and a
+reshaped AI citations dataset; it is repo-only tooling and is not deployed.
+
 Certificate does not clear outbound use (hard rule 10). A material change voids it.
