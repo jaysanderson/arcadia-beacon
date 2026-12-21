@@ -1,0 +1,4 @@
+# Local-only Domo push tool (tools/domo_push.py). Not installed in the Fly image.
+-r ../requirements.txt
+pandas==3.1.2
+pydomo==0.3.0.16

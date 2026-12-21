@@ -14,6 +14,18 @@ surfaces); lead eyeballed the deployed pricing and Corvexa threads. Known accept
 lines can cross cards on dense threads (edge-routing engine not warranted); campaign_mentioned
 edges are display-only free text; the compliance thread's snapshot doc arrives with Phase 2.
 
+**Re-certification (20 Dec 2026, third seal) - Domo/BI connectivity (GM commission):** the live
+state is the superset at git 418a7d9 (Fly version 29, one machine): five authenticated pull feeds
+(`/api/feeds/{name}.json|.csv`, dedicated revocable FEED_TOKEN - never the platform key, unmetered
+catalog SQL, 60 req/min cap), an on-run-completion Domo webhook (unset = inert, honest "Not
+configured" state), and `tools/domo_push.py` (pydomo push + --csv export) as a coexisting local
+tool. beacon-qa live PASS: index, 10/10 feeds, auth negatives, Basic auth, 429 behaviour, webhook
+HMAC + no-double-push, both test suites, Governance/reveal truthful and visually clean at 1440 and
+390px. Intended disclosure: the reveal prints the feed paths (no secret). Known accepted: unused
+stale FEED_TOKEN Fly secret pending post-session cleanup. Incident note: the shape flip-flopped
+across crossed dispatches before sealing - protocol lessons encoded in
+`content/sop/reference/team-and-protocol.md` (countermand/drain-inbox/hash-anchoring).
+
 **Original certification:**
 **Live:** https://arcadia-beacon.fly.dev (Fly org arag-sales-engineering, Sydney; repo jaysanderson/arcadia-beacon, private)
 **Code state at approval:** code freeze of 19 Dec 2026 (post DoP copy round)

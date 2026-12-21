@@ -9,7 +9,7 @@ The platform key stays in .env; Domo only ever receives rows. No model is called
   .venv/bin/python apps/beacon/tools/domo_push.py                    push all five (needs DOMO_CLIENT_ID / DOMO_CLIENT_SECRET)
   .venv/bin/python apps/beacon/tools/domo_push.py --only findings    push one dataset
   .venv/bin/python apps/beacon/tools/domo_push.py --watch            re-push the findings whenever a new insight run succeeds
-Requirements for the push: pip install pydomo
+Requirements for the push: pip install -r tools/requirements.txt
 """
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ def write_csv(name: str, rows: list[dict], outdir: Path) -> Path:
 def explain_no_creds() -> None:
     print("Domo credentials are not set, so nothing was pushed (nothing else changes).\n"
           "To push: create an API client on developer.domo.com, put DOMO_CLIENT_ID and DOMO_CLIENT_SECRET in apps/beacon/.env,\n"
-          "and run `pip install pydomo`. To inspect or hand-upload the same data now, run again with --csv.")
+          "and run `pip install -r tools/requirements.txt`. To inspect or hand-upload the same data now, run again with --csv.")
 
 
 def push(name: str, rows: list[dict]) -> str:
