@@ -54,6 +54,7 @@ check("no internal columns leak into any CSV", not any(c.startswith("_") for row
 key = os.environ.get("PDP_NUA_KEY", "")
 check("no platform key appears in any CSV", not key or all(key[-12:] not in p.read_text() for p in Path(out).glob("*.csv")))
 env = {k: v for k, v in os.environ.items() if not k.startswith("DOMO_")}
+env.update({"DOMO_CLIENT_ID": "", "DOMO_CLIENT_SECRET": ""})
 r2 = subprocess.run([sys.executable, str(HERE / "tools" / "domo_push.py")], capture_output=True, text=True, env=env)
 check("with no Domo credentials the script explains and exits cleanly", r2.returncode == 0 and "not set" in r2.stdout)
 print("\nFAILED" if bad else "\nALL PASS", bad)
