@@ -25,6 +25,12 @@ CARDS={
  "t_w_abm":dict(ds="ABM",title="The target accounts chosen before the launch",ctype="badge_basic_table",cols=[col("account_name","VALUE"),col("selected_date","VALUE"),col("tier","VALUE"),col("selection_signal","VALUE")],order=[{"column":"selected_date","order":"ASCENDING"}],big=dict(columns=[col("abm_id",None,"COUNT","Target accounts")]),caption="Fourteen accounts, each with the date and signal that put it on the list."),
  "t_w_q":dict(ds="QUE",title="The live questions, in the order they were asked",ctype="badge_basic_table",cols=[col("session_id","VALUE"),col("ts_min","VALUE"),col("theme","VALUE"),col("question_text","VALUE")],order=[{"column":"session_id","order":"ASCENDING"},{"column":"ts_min","order":"ASCENDING"}],big=dict(columns=[col("question_id",None,"COUNT","Questions")]),caption="Twenty-two questions with the theme each belongs to."),
 }
+
+LAB={"session_date":"Session date","title":"Session","registrants":"Registrations","live_attendees":"Attended live","avg_watch_min":"Average minutes watched","replay_views_to_30oct":"Replay views to 30 Oct","account_name":"Account","selected_date":"Date selected","tier":"Tier","selection_signal":"Why it was chosen","session_id":"Session","ts_min":"Minutes in","theme":"Theme","question_text":"Question"}
+for _k,_v in CARDS.items():
+    if _v.get("ctype")=="badge_basic_table":
+        for _c in _v["cols"]:
+            if _c["column"] in LAB: _c["alias"]=LAB[_c["column"]]
 TEXTS={"w":["The Arcadia Edge Telemetry launch webinar ran as three sessions, 12 Aug to 21 Oct 2026, after months of account-based marketing. This page follows it from the target list to Salesforce pipeline. The webinar campaign (CMP-004) cost $12,000 and sourced two opportunities worth $535,000, a return of 44.6 dollars per dollar.",
   "This is an authored synthetic demo corpus, staged for Progress Data Platform ingest at the January 2027 reset; the Salesforce tables are disclosed synthetic exports. Arcadia Software is a fictional demo company."]}
 row=B.row
