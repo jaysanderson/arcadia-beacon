@@ -30,13 +30,39 @@ from config import T  # noqa: E402
 
 LIMIT = 100  # the catalog SQL rejects a larger LIMIT
 NAMES = {
-    "campaign_pipeline": "Beacon - campaign spend and pipeline",
-    "opportunities_by_stage": "Beacon - opportunities by stage",
-    "weekly_traffic": "Beacon - weekly web traffic",
-    "insight_findings": "Beacon - insight agent findings",
-    "llm_visibility": "Beacon - AI answer visibility",
-    "llm_citations": "Beacon - AI citations by vendor",
+    "campaign_pipeline": "Beacon - Campaign spend and pipeline (one row per campaign)",
+    "opportunities_by_stage": "Beacon - Pipeline by sales stage (opportunity rollup)",
+    "weekly_traffic": "Beacon - Weekly web traffic (by campaign tag and landing page)",
+    "insight_findings": "Beacon - Insight agent findings (ranked, latest run)",
+    "llm_visibility": "Beacon - AI answer visibility (one row per buyer-question probe)",
+    "llm_citations": "Beacon - AI citations by vendor (one row per probe and vendor)",
 }
+
+# Webinar layer: authored synthetic corpus read from local CSVs (not PDP reads until the January 2027 ingest).
+WEBINAR_DIR = Path(os.environ.get("WEBINAR_TABLES_DIR", HERE.parents[2] / "content/research/marketing-intelligence-studio-2026-12-18/build/corpus/webinar/tables"))
+STAGED = ("Authored synthetic demo corpus (Arcadia Software is a fictional company), staged for Progress Data Platform ingest at the "
+          "January 2027 quota reset. Not a live Progress Data Platform read today.")
+SFDC = ("Salesforce-shaped export with exact Salesforce field names; disclosed synthetic data. In production this table arrives through "
+        "Domo's Salesforce connector. ")
+WEBINAR = {
+    "webinar_sessions": ("Beacon - Webinar sessions (launch series, three sessions)",
+                         "One row per session of the Arcadia Edge Telemetry launch webinar series: registrants, live attendees, average watch time and replay views. " + STAGED),
+    "webinar_attendance": ("Beacon - Webinar attendance (person-level, launch series)",
+                           "One row per person per viewing: live or replay, join and leave minute, minutes watched. " + STAGED),
+    "webinar_promotions": ("Beacon - Webinar promotion sources (ABM, email and ads, with cost and registrations)",
+                           "One row per promotion: audience, sends or impressions, opens, clicks, cost in AUD and registrations attributed. Cost sums to the $12,000 campaign spend. " + STAGED),
+    "abm_target_accounts": ("Beacon - ABM target accounts (selected before the launch webinar)",
+                            "The account-based marketing target list with the date, tier and signal that led to each account being chosen. " + STAGED),
+    "webinar_questions": ("Beacon - Webinar live questions (with themes)",
+                          "Questions asked during the three sessions, with the minute asked, a theme tag and whether it was answered live. " + STAGED),
+    "post_webinar_activity": ("Beacon - Post-webinar activity (downloads, demo requests and calls)",
+                              "What accounts did after the sessions: content downloads, demo requests, booked calls, pricing page visits and replay shares. " + STAGED),
+    "sfdc_leads": ("Salesforce - Leads (Arcadia, synthetic export)", SFDC + "One row per lead from the webinar, with the new-logo flag and any converted opportunity. " + STAGED),
+    "sfdc_campaign_members": ("Salesforce - Campaign members (Arcadia, synthetic export)", SFDC + "Members of the Platform observability webinar campaign (CMP-004) and whether each was sent, responded or attended. " + STAGED),
+    "sfdc_opportunities": ("Salesforce - Opportunities (Arcadia, synthetic export)", SFDC + "The eight opportunities behind the $2,955,000 pipeline, with stage, amount, close date and source campaign. " + STAGED),
+}
+for _k, (_t, _d) in WEBINAR.items():
+    NAMES[_k] = _t
 
 
 def _clean(rows):
@@ -44,6 +70,20 @@ def _clean(rows):
 
 
 async def dataset(name: str) -> list[dict]:
+    if name in WEBINAR:
+        with (WEBINAR_DIR / f"{name}.csv").open(newline="", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        for col in (rows[0].keys() if rows else []):
+            vals = [r[col] for r in rows]
+            for cast in (int, float):
+                try:
+                    conv = [cast(v) for v in vals]
+                except ValueError:
+                    continue
+                for r, v in zip(rows, conv):
+                    r[col] = v
+                break
+        return rows
     if name == "campaign_pipeline":
         rows = await pdp.sql(
             f"SELECT c.campaign_id, c.campaign_name, c.campaign_type, c.channel, c.spend_aud, COUNT(o.opp_id) AS opps, "
@@ -114,7 +154,8 @@ def push(name: str, rows: list[dict]) -> str:
     if existing:
         domo.ds_update(existing[0]["id"], df)
         return f"updated (replaced) {title}: {len(df)} rows"
-    ds = domo.ds_create(df, title, f"Beacon demo dataset, refreshed from the Progress Data Platform by tools/domo_push.py")
+    desc = WEBINAR[name][1] if name in WEBINAR else "Beacon demo dataset, refreshed from the Progress Data Platform by tools/domo_push.py"
+    ds = domo.ds_create(df, title, desc)
     return f"created {title} ({ds}): {len(df)} rows"
 
 

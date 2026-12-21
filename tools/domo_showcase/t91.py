@@ -1,0 +1,16 @@
+import asyncio
+from cdp import session
+from etl_lib import *
+async def choose(page,name):
+    await page.get_by_text("Choose DataSet").first.click(); await page.wait_for_timeout(2000)
+    await page.get_by_placeholder("Search DataSets...").fill(name); await page.wait_for_timeout(2000)
+    await page.locator("div[role=dialog] >> text="+name.split(" (")[0]).first.click() if False else None
+    await page.get_by_text(name, exact=False).first.click(); await page.wait_for_timeout(1200)
+    await page.get_by_role("button", name="Choose DataSet").last.click(); await page.wait_for_timeout(3000)
+async def f(page, ctx):
+    await start(page)
+    await tile(page,"Input DataSet",480,300)
+    await choose(page,"Webinar attendance")
+    await page.get_by_role("button", name="Done").click(); await page.wait_for_timeout(1500)
+    await page.screenshot(path="etl6.png")
+asyncio.run(session(f))

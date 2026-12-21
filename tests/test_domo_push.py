@@ -29,7 +29,7 @@ def rd(p):
 
 out = tempfile.mkdtemp()
 r = subprocess.run([sys.executable, str(HERE / "tools" / "domo_push.py"), "--csv", out], capture_output=True, text=True, env=os.environ)
-check("--csv exits cleanly and writes six files", r.returncode == 0 and len(list(Path(out).glob("*.csv"))) == 6, r.stderr[-300:])
+check("--csv exits cleanly and writes fifteen files (six Beacon datasets and nine webinar tables)", r.returncode == 0 and len(list(Path(out).glob("*.csv"))) == 15, r.stderr[-300:])
 D = {p.stem: rd(p) for p in Path(out).glob("*.csv")}
 
 

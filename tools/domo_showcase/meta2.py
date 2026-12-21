@@ -1,0 +1,41 @@
+"""Extends meta.D: new full names, PDP-origin lines, and the nine webinar-layer datasets."""
+import re
+src=open("meta.py").read().split("import sys\nONLY")[0]
+ns={}; exec(src.replace("from cdp import session",""),ns); D=ns["D"]
+PDP=" Source: Progress Data Platform, read live over catalog SQL from the Arcadia project ({t}) and the Beacon insight agent."
+NEW={"dd030e1c":("Beacon - Campaign spend and pipeline (one row per campaign)",PDP.format(t="campaigns joined to opportunities")),
+"f476828c":("Beacon - Pipeline by sales stage (opportunity rollup)",PDP.format(t="the opportunities table")),
+"e4f83f75":("Beacon - Weekly web traffic (by campaign tag and landing page)",PDP.format(t="the weekly traffic metrics table")),
+"9d22ea8b":("Beacon - Insight agent findings (ranked, latest run)"," Source: the Beacon insight agent running on Progress Data Platform (run of 18 Dec 2026), read from its stored run record; no new run is triggered."),
+"01ce5c2b":("Beacon - AI answer visibility (one row per buyer-question probe)",PDP.format(t="the question interactions table")),
+"e2e96a2e":("Beacon - AI citations by vendor (one row per probe and vendor)"," Source: reshaped from the AI answer visibility dataset, which is read live from Progress Data Platform."),
+"d89ea2fc":("Beacon - Live insight feed (webhook landing table)"," Source: pushed by Beacon, an app running on Progress Data Platform, as signed webhook calls when its insight agent finishes a run; imported by Domo's JSON Webhook connector.")}
+for k,(n,s) in NEW.items():
+    for dsid,m in D.items():
+        if dsid.startswith(k) and m:
+            m["name"]=n; m["desc"]=re.sub(r" Source: .*$","",m["desc"]).rstrip()+s
+STAGED="Authored synthetic demo corpus (Arcadia Software is fictional), staged for Progress Data Platform ingest at the January 2027 reset; not a live PDP read today."
+def ds(i,name,desc,unit,cols): D[i]=dict(name=name,desc=desc,unit=unit,cols=cols)
+def c(d,s=()): return (d,list(s))
+ds("10022176-7120-4134-a56c-2e7496616ef7","Beacon - Webinar sessions (launch series, three sessions)","One row per session of the Arcadia Edge Telemetry launch webinar series. "+STAGED,"One webinar session",{
+ "session_id":c("Session code, WBN-S1 to WBN-S3.",["session"]),"title":c("Session title.",["name"]),"session_date":c("Date the session ran.",["date"]),"duration_min":c("Planned length in minutes.",["length"]),
+ "registrants":c("People registered for the session.",["registrations","signups"]),"live_attendees":c("People who joined live.",["attendees","live attendance"]),"avg_watch_min":c("Average minutes watched by live attendees.",["watch time","engagement"]),"replay_views_to_30oct":c("Replay views up to 30 October 2026.",["on-demand views"])})
+ds("be5abd00-0d59-4cec-a5ff-46a6ad5f8e41","Beacon - Webinar attendance (person-level, launch series)","One row per person per viewing, live or replay, with join and leave minutes. "+STAGED,"One person viewing one session",{
+ "attendance_id":c("Unique attendance code.",[]),"session_id":c("The session watched.",["session"]),"contact_name":c("Name of the viewer.",["attendee","person"]),"contact_title":c("Job title of the viewer.",["title","role"]),"account_name":c("Company the viewer works for.",["company","account"]),
+ "mode":c("live or replay.",["viewing mode"]),"join_min":c("Minute of the session the viewer joined.",[]),"leave_min":c("Minute of the session the viewer left.",[]),"watch_min":c("Minutes watched.",["watch time","duration watched"]),"watch_date":c("Date of the viewing.",["date"])})
+ds("5c824260-4e7a-4902-8e42-f38664075cf3","Beacon - Webinar promotion sources (ABM, email and ads, with cost and registrations)","One row per promotion for the launch webinar, with reach, clicks, cost in AUD and registrations attributed. Cost sums to $12,000. "+STAGED,"One promotion",{
+ "promo_id":c("Unique promotion code.",[]),"source_type":c("Kind of promotion: abm_email, abm_linkedin, email, linkedin_ads, google_search_ads, partner_newsletter, organic_direct or email_platform.",["channel","source"]),"name":c("What the promotion was.",["promotion"]),"run_date":c("Date it ran.",["date"]),
+ "sends_or_impressions":c("Emails sent or ad impressions.",["reach","impressions","sends"]),"opens":c("Email opens.",[]),"clicks":c("Clicks.",[]),"cost_aud":c("Cost in Australian dollars.",["cost","spend"]),"registrations_attributed":c("Webinar registrations attributed to this promotion.",["registrations","signups"])})
+ds("b267e5d3-df8e-4f93-9763-0ae03b716c81","Beacon - ABM target accounts (selected before the launch webinar)","The account-based marketing target list: each account, when it was selected and the signal behind the choice. "+STAGED,"One target account",{
+ "abm_id":c("Unique target code.",[]),"account_name":c("Target company.",["company","account"]),"selected_date":c("When the account was added to the list.",["date selected"]),"tier":c("Priority tier, tier_1 highest.",["priority"]),"selection_signal":c("Why the account was chosen.",["signal","reason"]),"notes":c("Notes, including whether the account later became a new logo.",[])})
+ds("bd88a635-2b53-404b-aad4-2366722dce7f","Beacon - Webinar live questions (with themes)","Questions asked during the three sessions with minute, theme and whether answered live. "+STAGED,"One question",{
+ "question_id":c("Unique question code.",[]),"session_id":c("Session the question was asked in.",["session"]),"ts_min":c("Minute of the session when asked.",["timestamp"]),"asker_name":c("Who asked.",[]),"asker_account":c("Asker's company.",["company"]),"question_text":c("The question.",["question"]),"theme":c("Theme tag, for example licensing_read_only.",["topic"]),"answered_live":c("True if answered during the session.",[])})
+ds("51443cd3-d50f-4f50-ae91-c0cc4fc9cae1","Beacon - Post-webinar activity (downloads, demo requests and calls)","What accounts did after the sessions. "+STAGED,"One follow-up action",{
+ "activity_id":c("Unique activity code.",[]),"account_name":c("Company.",["account","company"]),"contact_name":c("Person.",[]),"activity_type":c("content_download, demo_request, call_booked, pricing_page_visit or replay_share.",["action","activity"]),"activity_date":c("Date.",[]),"detail":c("What exactly happened.",[])})
+SF="Salesforce-shaped export with exact Salesforce field names; disclosed synthetic. In production this arrives through Domo's Salesforce connector. "
+ds("60ec5f4c-5c31-4c43-9bdf-9c21ffaae613","Salesforce - Leads (Arcadia, synthetic export)",SF+"One row per lead from the webinar. "+STAGED,"One Salesforce lead",{
+ "Id":c("Salesforce lead id.",[]),"FirstName":c("First name.",[]),"LastName":c("Last name.",[]),"Company":c("Company.",["account"]),"Title":c("Job title.",[]),"Status":c("Salesforce lead status.",["lead status"]),"LeadSource":c("Where the lead came from; always Webinar here.",["source"]),"CreatedDate":c("Date the lead was created.",[]),"New_Logo__c":c("true when the company was not a customer before.",["new logo","new customer"]),"ConvertedOpportunityId":c("Opportunity the lead converted into, if any.",[])})
+ds("d97b0d83-59b9-416b-9d77-a82ee3097811","Salesforce - Campaign members (Arcadia, synthetic export)",SF+"Members of the webinar campaign CMP-004 (7018d000000WbNr). "+STAGED,"One campaign member",{
+ "Id":c("Salesforce campaign member id.",[]),"CampaignId":c("Salesforce campaign id; 7018d000000WbNr is CMP-004.",["campaign"]),"MemberName":c("Member name.",[]),"Company":c("Company.",["account"]),"Status":c("Sent, Responded or Attended.",[]),"FirstRespondedDate":c("Date of first response.",[])})
+ds("8c162cde-d100-4e39-aff1-2aefdc7ee3fb","Salesforce - Opportunities (Arcadia, synthetic export)",SF+"The eight opportunities behind the $2,955,000 pipeline. "+STAGED,"One Salesforce opportunity",{
+ "Id":c("Salesforce opportunity id.",[]),"Name":c("Opportunity name.",["deal"]),"AccountName":c("Customer account.",["account","company"]),"StageName":c("Salesforce stage.",["stage"]),"Amount":c("Deal value in Australian dollars (AUD).",["value","pipeline","deal size"]),"CloseDate":c("Expected or actual close date.",[]),"CreatedDate":c("Date created.",[]),"CampaignId":c("Source campaign id; 7018d000000WbNr is the webinar campaign.",["campaign"]),"LeadSource":c("Lead source.",["source"]),"Status_Note__c":c("Plain status word such as stalled, negotiation or closed_won.",["status"])})
