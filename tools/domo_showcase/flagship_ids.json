@@ -22,5 +22,11 @@
  "ad_variants": "a9fa59b8-95f5-4656-a21b-39385714ca7b",
  "etl_deal_evidence": "8291f7d0-36ff-4f5d-a459-0a2cc6f93eb0",
  "etl_questions": "b2116e19-3d87-4b59-b399-b77e802ca70a",
- "etl_replay": "8a663ad0-7ae9-4b6e-8e53-9077c16fac35"
+ "etl_replay": "8a663ad0-7ae9-4b6e-8e53-9077c16fac35",
+ "etl_monthly": "94fa8bd1-67ad-4ce9-9321-d3ec4693899c",
+ "etl_coverage": "95c6f63e-1624-46d1-9622-92521e8fb88e",
+ "etl_risk": "2c5f44d2-090f-4aad-9328-7bdea46e9ac8",
+ "etl_aligned": "dd8bb635-2a9b-46a7-91a4-a21a86b8a7a6",
+ "etl_email": "248f4f51-73a8-47f6-9d53-becd51870dd4",
+ "etl_chain": "ba5a1ed6-a4ba-4e87-a12f-99f7c956300e"
 }

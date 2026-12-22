@@ -331,3 +331,92 @@ META["etl_replay"] = dict(
         ("stage", ("Current deal stage. Blank when no deal.", ["deal stage"])),
         ("deal_value_aud", ("Current deal value in AUD. Blank when no deal.", ["value", "pipeline"])),
         ("objection_theme_on_deal", ("Main objection recorded on the deal.", ["objection"]))]))
+
+META["etl_monthly"] = dict(
+    title="Beacon - Monthly spend and pipeline created",
+    desc=D_ETL + "One row per month of 2026: marketing spend (plan and actual, seven campaigns) and pipeline created from the opportunity stage history. Pipeline created is $410,000 in July, $465,000 in August, $2,080,000 in September and $0 in October, November and December, while spend carried on ($69,500 in Q4). Months with no spend or pipeline show zero.",
+    cols=dict([
+        ("month_first", ("First day of the month.", ["month"])),
+        ("month_key", ("Month as text, year then month, for example 2026-09.", ["month"])),
+        ("quarter", ("Calendar quarter, for example 2026-Q3.", ["quarter"])),
+        ("spend_actual_aud", ("Actual marketing spend in the month, AUD, across the seven campaigns.", ["spend", "marketing spend"])),
+        ("spend_plan_aud", ("Planned marketing spend in the month, AUD.", ["plan", "budget"])),
+        ("pipeline_created_aud", ("Value of opportunities created in the month, AUD, from the stage history.", ["pipeline created", "new pipeline"])),
+        ("opps_created", ("Number of opportunities created in the month.", ["new opportunities"]))]))
+META["etl_coverage"] = dict(
+    title="Beacon - Pipeline coverage of the Q1 2027 target",
+    desc=D_ETL + "One row: open pipeline at 21 Dec 2026, the stalled part, the authored Q1 2027 bookings target ($750,000, an authored synthetic figure and not an Arcadia plan) and coverage with and without the stalled deals.",
+    cols=dict([
+        ("quarter", ("Target quarter: 2027-Q1.", ["quarter"])),
+        ("open_pipeline_aud", ("Open pipeline at 21 Dec 2026, AUD: every stage except closed won and closed lost.", ["open pipeline"])),
+        ("stalled_aud", ("Part of the open pipeline in stalled deals, AUD.", ["stalled pipeline"])),
+        ("healthy_open_aud", ("Open pipeline that is not stalled, AUD.", ["healthy pipeline"])),
+        ("bookings_target_aud", ("Authored Q1 2027 bookings target, AUD. Synthetic.", ["target", "quota"])),
+        ("coverage_x", ("Open pipeline divided by the target, as a multiple.", ["coverage"])),
+        ("coverage_ex_stalled_x", ("Open pipeline without the stalled deals divided by the target.", ["coverage without stalled"]))]))
+META["etl_risk"] = dict(
+    title="Beacon - Deals and the at-risk rule",
+    desc=D_ETL + "One row per opportunity with a plain rule applied: At risk means open, silent for more than 30 days and expected to close within 100 days. A rule, not a prediction or a score. Closed deals are labelled Closed. Days are counted at 21 Dec 2026.",
+    cols=dict([
+        ("opp_id", ("Opportunity id.", ["opportunity"])),
+        ("account_name", ("Account the opportunity belongs to.", ["account", "customer"])),
+        ("opp_name", ("Opportunity name.", ["deal"])),
+        ("stage", ("Current stage.", ["deal stage"])),
+        ("risk_label", ("At risk, On track or Closed, by the rule in the description.", ["risk", "at risk flag"])),
+        ("close_month", ("Month of the expected close, year then month.", ["close month"])),
+        ("expected_close", ("Expected close date.", ["close date"])),
+        ("objection_theme", ("Main objection recorded on the deal.", ["objection"])),
+        ("competitor_in_deal", ("Competitor named on the deal.", ["competitor"])),
+        ("last_customer_activity_date", ("Date of the last customer activity on the deal.", ["last activity"])),
+        ("amount_aud", ("Deal value, AUD.", ["value", "amount"])),
+        ("days_silent", ("Days since the last customer activity at 21 Dec 2026.", ["silent days"])),
+        ("days_to_expected_close", ("Days from 21 Dec 2026 to the expected close.", ["days to close"]))]))
+META["etl_aligned"] = dict(
+    title="Beacon - Weekly web sessions, FY25 against FY26 (aligned by week)",
+    desc=D_ETL + "Weekly web sessions for 2026 and the authored 2025 prior year, one row per week per channel, with 2025 weeks moved forward 364 days into aligned_week so the same week of each year lines up. Year-on-year views read this table.",
+    cols=dict([
+        ("week_start", ("Monday the week starts, in its own year.", ["week"])),
+        ("channel", ("Traffic channel.", ["source"])),
+        ("session_campaign", ("Campaign tag on the session.", ["campaign"])),
+        ("landing_page", ("Landing page path.", ["page"])),
+        ("sessions", ("Sessions in the week.", ["visits"])),
+        ("engaged_sessions", ("Engaged sessions in the week.", ["engaged"])),
+        ("conversions", ("Conversion events in the week.", ["conversions"])),
+        ("avg_engagement_time_sec", ("Average engagement time in seconds.", ["engagement time"])),
+        ("fiscal_year", ("FY26 for 2026 rows, FY25 for the authored prior year.", ["year"])),
+        ("aligned_week", ("Week start placed in the 2026 calendar, so FY25 and FY26 weeks line up.", ["week"]))]))
+META["etl_email"] = dict(
+    title="Beacon - Email copy and response (invites and nurture)",
+    desc=D_ETL + "One row per campaign email: subject, length, remote-estates mentions and generic platform phrases (read from the email files under the pre-ingest workaround), beside sends, opens and clicks from the daily events table. The post-series nurture was flagged as generic copy and has no engagement data in the corpus, so its rates are blank.",
+    cols=dict([
+        ("email_id", ("Email id.", ["email"])),
+        ("source_file", ("Staged corpus file the email was read from.", ["file"])),
+        ("send_date", ("Date sent.", ["sent"])),
+        ("audience", ("Audience list.", ["list"])),
+        ("recipients", ("Recipients per the email file.", ["list size"])),
+        ("subject", ("Subject line, verbatim.", ["subject line"])),
+        ("word_count", ("Words in the email body.", ["length"])),
+        ("remote_operations_mentions", ("Times the remote-estates angle is mentioned.", ["remote mentions"])),
+        ("generic_platform_phrases", ("Generic platform phrases counted in the copy.", ["generic copy"])),
+        ("mentions_pricing", ("1 when the email mentions pricing.", ["pricing"])),
+        ("flagged_generic_copy", ("1 when the email is flagged as generic copy.", ["generic"])),
+        ("provenance", ("Where the values were derived from.", ["source"])),
+        ("extractor_version", ("Extractor that produced the row.", ["version"])),
+        ("pk", ("Promotion id from the daily events table. Blank when no engagement data.", ["promotion"])),
+        ("sent", ("Sends. Blank when no engagement data.", ["sends"])),
+        ("opened", ("Opens. Blank when no engagement data.", ["opens"])),
+        ("clicked", ("Clicks. Blank when no engagement data.", ["clicks"])),
+        ("send_day", ("Send day from the events side of the join.", ["day"])),
+        ("open_rate_pct", ("Opens as a percentage of sends.", ["open rate"])),
+        ("click_rate_pct", ("Clicks as a percentage of sends.", ["click rate"]))]))
+META["etl_chain"] = dict(
+    title="Beacon - Cross-evidence chains (words, numbers, documents and signals)",
+    desc=D_ETL + "One row per link in four chains: pricing, Corvexa, compliance export and webinar engagement. Each link carries its kind (words from calls, numbers from Salesforce, documents, market signal, webinar behaviour), its source and a value, all computed from other Beacon tables. Co-occurrence only: a chain shows evidence that sits together, not that one link caused another. Words from calls and webinar content come from the pre-ingest workaround until the January 2027 ingest.",
+    cols=dict([
+        ("chain_id", ("The story the link belongs to: pricing, corvexa, compliance or webinar.", ["story"])),
+        ("link_order", ("Position of the link in its chain.", ["order", "step"])),
+        ("evidence_kind", ("Kind of evidence: words from calls, numbers from the CRM, documents, market signal, webinar behaviour or AI answers.", ["kind"])),
+        ("evidence_source", ("Table or file family the evidence is read from.", ["source"])),
+        ("headline", ("What the link says, in one sentence.", ["finding"])),
+        ("value_label", ("The link's figure as text.", ["figure"])),
+        ("value", ("The link's figure as a number: count, dollars or minutes.", ["number"]))]))

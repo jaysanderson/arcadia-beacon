@@ -1,5 +1,6 @@
 import json
-DSID=dict(C="dd030e1c-8d54-4a79-86fa-13dd899df6f3",S="f476828c-3ed9-40f9-bea2-a914a1f7307a",W="e4f83f75-5941-4d07-a526-88fbb057ae10",F="9d22ea8b-d575-489a-acee-e5282ea80a3d",V="01ce5c2b-7bd7-4fdc-8cac-5cd051a1711b",L="d89ea2fc-b6e5-4099-b6a4-2c59a2650b33",X="e2e96a2e-4852-4b5f-8294-32d83c565ae6")
+DSID=dict(C="dd030e1c-8d54-4a79-86fa-13dd899df6f3",S="f476828c-3ed9-40f9-bea2-a914a1f7307a",W="e4f83f75-5941-4d07-a526-88fbb057ae10",F="9d22ea8b-d575-489a-acee-e5282ea80a3d",V="01ce5c2b-7bd7-4fdc-8cac-5cd051a1711b",L="d89ea2fc-b6e5-4099-b6a4-2c59a2650b33",X="e2e96a2e-4852-4b5f-8294-32d83c565ae6",
+  SES="10022176-7120-4134-a56c-2e7496616ef7",ATT="be5abd00-0d59-4cec-a5ff-46a6ad5f8e41",PRO="5c824260-4e7a-4902-8e42-f38664075cf3",ABM="b267e5d3-df8e-4f93-9763-0ae03b716c81",QUE="bd88a635-2b53-404b-aad4-2366722dce7f",POST="51443cd3-d50f-4f50-ae91-c0cc4fc9cae1",LEAD="60ec5f4c-5c31-4c43-9bdf-9c21ffaae613",CM="d97b0d83-59b9-416b-9d77-a82ee3097811",OPP="8c162cde-d100-4e39-aff1-2aefdc7ee3fb")
 def col(c,mapping=None,agg=None,alias=None,fmt=None):
     d={"column":c}
     if mapping: d["mapping"]=mapping
