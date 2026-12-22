@@ -99,9 +99,9 @@ def build_chain():
     link(pa,"pricing",3,"Documents","Content inventory","'Content pieces that answer pricing'","`assets`","CONCAT(`assets`,' of ',`assets_total`,' pieces')")
     qf=F._add("Filter","Pricing questions",[qs],filterList=EQ("content_theme","pricing"))
     qa=agg(qf,[("qn","questions","SUM"),("qassets","assets_answering","MAX"),("qtotal","assets_total","MAX")])
-    link(qa,"pricing",4,"Words from the webinar","Webinar Q&A","'Licensing and pricing questions asked in the webinar series'","`qn`","CONCAT(`qn`,' questions, ',`qassets`,' of ',`qtotal`,' pieces answer')")
+    link(qa,"pricing",4,"Words from the webinar","Webinar Q&A","'Licensing and pricing questions asked in the webinar series'","`qn`","CONCAT(`qn`,' questions, ',`qassets`,' of ',`qtotal`,' answer')")
     s11=F._add("Filter","SIG-11",[sg],filterList=EQ("signal_id","SIG-11")); sa=agg(s11,[("rel","relevance_to_open_pipeline_aud","MAX"),("sdate","signal_date","MAX"),("ssum","summary","MAX")])
-    link(sa,"pricing",5,"Market signal","Competitor pricing page capture","`ssum`","`rel`","CONCAT(`sdate`,', ',"+M("rel")+",' in view')")
+    link(sa,"pricing",5,"Market signal","Competitor pricing page capture","'Corvexa moves its public pricing from per-seat tiers to a flat platform rate'","`rel`","CONCAT(`sdate`,': ',"+M("rel")+",' stalled total, not the pricing deal set')")
     # corvexa
     cf=F._add("Filter","Corvexa sentences",[ce],filterList=EQ("mentions_corvexa","1","LONG"))
     ck=F.expr(cf,"File key",[("fk","`source_file`","STRING")]); cg=F.group(ck,"By call",["fk"],[("sentences","evidence_id","COUNT_ALL")])
@@ -121,15 +121,15 @@ def build_chain():
     link(s6a,"compliance",4,"Market signal","Procurement survey","`ssum`","`rel`","CONCAT(`sdate`,', ',"+M("rel")+",' in view')")
     # webinar
     af=F._add("Filter","Fenwarra viewings",[at],filterList=EQ("account_name","Fenwarra Mining Services")); aa=agg(af,[("mins","watch_min","SUM"),("views","attendance_id","COUNT_ALL")])
-    link(aa,"webinar",1,"Webinar behaviour","Attendance table","'Fenwarra Mining Services engagement with the series'","`mins`","CONCAT(`mins`,' minutes across ',`views`,' viewings')")
+    link(aa,"webinar",4,"Counterweight: webinar behaviour","Attendance table","'Counterweight: Fenwarra Mining Services heard the same answers and watched the series'","`mins`","CONCAT(`mins`,' minutes across ',`views`,' viewings')")
     hf=F._add("Filter","Current rows",[hi],filterList=EQ("is_current_stage","1","LONG")); hf2=F._add("Filter","Fenwarra deal",[hf],filterList=EQ("account_name","Fenwarra Mining Services"))
     ha=agg(hf2,[("amt","amount_aud","SUM")])
-    link(ha,"webinar",2,"Numbers from the CRM","Salesforce opportunities","'The Fenwarra deal that closed'","`amt`","CONCAT("+M("amt")+",' closed won')")
+    link(ha,"webinar",5,"Counterweight: numbers from the CRM","Salesforce opportunities","'Fenwarra never visited the pricing page and closed won'","`amt`","CONCAT("+M("amt")+",' closed won')")
     rf=F.expr(rp,"Replay flags",[("visited","CASE WHEN `pricing_page_visits` > 0 THEN 1 ELSE 0 END","LONG"),("stall_val","CASE WHEN `stage`='stalled' AND `objection_theme_on_deal`='pricing' THEN `deal_value_aud` ELSE 0 END","LONG"),("stall_n","CASE WHEN `stage`='stalled' AND `objection_theme_on_deal`='pricing' THEN 1 ELSE 0 END","LONG")])
     ra=agg(rf,[("accts","acct","COUNT_ALL"),("vis","visited","SUM"),("sv","stall_val","SUM"),("sn","stall_n","SUM")])
-    link(ra,"webinar",3,"Webinar behaviour","Replay watching and transcript","'Accounts whose session 1 replay covered the licensing answers later superseded'","`accts`","CONCAT(`accts`,' accounts')")
-    link(ra,"webinar",4,"Webinar behaviour","Post-webinar activity","'Of those, accounts that then visited the pricing page'","`vis`","CONCAT(`vis`,' accounts')")
-    link(ra,"webinar",5,"Numbers from the CRM","Salesforce opportunities","'Of those, accounts now stalled with a pricing objection, and their pipeline'","`sv`","CONCAT(`sn`,' deals, ',"+M("sv")+")")
+    link(ra,"webinar",1,"Webinar behaviour","Replay watching and transcript","'Accounts whose session 1 replay covered the licensing answers later superseded'","`accts`","CONCAT(`accts`,' accounts')")
+    link(ra,"webinar",2,"Webinar behaviour","Post-webinar activity","'Of those, accounts that then visited the pricing page'","`vis`","CONCAT(`vis`,' accounts')")
+    link(ra,"webinar",3,"Numbers from the CRM","Salesforce opportunities","'Of those, accounts now stalled with a pricing objection, and their pipeline'","`sv`","CONCAT(`sn`,' deals, ',"+M("sv")+")")
     u=F._add("UnionAll","Append the links",branches,inputs=branches,schemaSource=branches[0],strict=False)
     F.out(u); return F
 
