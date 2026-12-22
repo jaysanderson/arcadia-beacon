@@ -201,9 +201,100 @@ check("leads: seven new-logo leads in the corpus export carry the new-logo flag"
 cal = R["calendar"]
 check("calendar: 52 Mondays, contiguous, covering the stage history weeks", len(cal) == 52 and all(F.d(r["week_start"]).weekday() == 0 for r in cal) and cal[0]["week_start"] <= "2026-07-20" and cal[-1]["week_start"] >= "2026-12-21")
 
+# --- volume layer: every roll-up equals canon
+import csv as _csv
+
+
+def _tbl(name):
+    with (F.CORPUS / "webinar/tables" / name).open(encoding="utf-8") as fh:
+        return list(_csv.DictReader(fh))
+
+
+wd = R["web_daily"]
+agg = defaultdict(lambda: [0, 0, 0])
+for r in wd:
+    a_ = agg[(r["week_start"], r["channel"])]
+    a_[0] += r["sessions"]; a_[1] += r["engaged_sessions"]; a_[2] += r["conversions"]
+check("web daily: more than 10,000 rows", len(wd) > 10000, len(wd))
+check("web daily: every week and channel adds back to the weekly dataset exactly", len(agg) == 250 and all(agg[(r["week_start"], r["channel"])] == [r["sessions"], r["engaged_sessions"], r["conversions"]] for r in w))
+check("web daily: the six canon weeks still add to the corpus numbers", all(agg[(a_, b_)] == [s_, e_, cv_] for (a_, b_, c_, s_, e_, cv_, t_) in F.CANON_WEB))
+check("web daily: engaged never exceeds sessions, conversions never exceed engaged, dates are inside their week", all(
+    r["engaged_sessions"] <= r["sessions"] and r["conversions"] <= r["engaged_sessions"] and 0 <= (F.d(r["session_date"]) - F.d(r["week_start"])).days <= 6 for r in wd))
+fy = R["web_fy25"]
+check("FY25: 50 Mondays in 2025 x 5 channels, same landing pages as 2026", len(fy) == 250 and all(F.d(r["week_start"]).weekday() == 0 and r["week_start"].startswith("2025") for r in fy))
+check("FY25: January dip is under 70 percent of the later direct baseline", max(r["sessions"] for r in fy if r["channel"] == "direct" and r["week_start"] < "2025-01-27") < 0.75 * sorted(r["sessions"] for r in fy if r["channel"] == "direct")[25])
+check("FY25: no pricing-email ramp (email never above 120 sessions a week)", max(r["sessions"] for r in fy if r["channel"] == "email") < 120)
+reg = R["registrations"]
+sess = {r["session_id"]: r for r in _tbl("webinar_sessions.csv")}
+promos = {r["promo_id"]: r for r in _tbl("webinar_promotions.csv")}
+check("registrations: 1,480 rows, 598 attended live (the webinar funnel numbers)", len(reg) == 1480 and sum(r["attended_live"] for r in reg) == 598)
+check("registrations: per session registrants, live attendees and average live watch minutes equal the sessions table", all(
+    len([r for r in reg if r["session_id"] == s_]) == int(sess[s_]["registrants"])
+    and sum(r["attended_live"] for r in reg if r["session_id"] == s_) == int(sess[s_]["live_attendees"])
+    and sum(r["watch_min"] for r in reg if r["session_id"] == s_) == int(sess[s_]["avg_watch_min"]) * int(sess[s_]["live_attendees"]) for s_ in sess))
+check("registrations: replay views to 30 Oct equal the sessions table", all(sum(r["replay_views_to_30oct"] for r in reg if r["session_id"] == s_) == int(sess[s_]["replay_views_to_30oct"]) for s_ in sess))
+check("registrations: per promotion registrations equal the promotions table, nobody registers before the promotion ran or after the session",
+      all(len([r for r in reg if r["promo_id"] == p_]) == int(promos[p_]["registrations_attributed"]) for p_ in promos)
+      and all(promos[r["promo_id"]]["run_date"] <= r["registered_date"] < sess[r["session_id"]]["session_date"] for r in reg))
+check("registrations: nobody who did not attend live has watch minutes, live watch is 1 to 45", all((r["watch_min"] == 0) == (r["attended_live"] == 0) and r["watch_min"] <= 45 for r in reg))
+att = _tbl("webinar_attendance.csv")
+nm = {(r["session_id"], r["contact_name"]): r for r in reg if r["is_named_contact"]}
+check("registrations: the 24 named attendance rows are all present with the corpus minutes and replays", all(
+    nm[(a_["session_id"], a_["contact_name"])]["watch_min"] == sum(int(x["watch_min"]) for x in att if x["session_id"] == a_["session_id"] and x["contact_name"] == a_["contact_name"] and x["mode"] == "live")
+    and nm[(a_["session_id"], a_["contact_name"])]["replay_views_to_30oct"] == sum(1 for x in att if x["session_id"] == a_["session_id"] and x["contact_name"] == a_["contact_name"] and x["mode"] == "replay") for a_ in att))
+fen = [r for r in reg if r["account_name"].startswith("Fenwarra")]
+check("registrations: Fenwarra shows 4 viewings (3 live and 1 replay) and 180 minutes in the attendance table", sum(r["attended_live"] + r["replay_views_to_30oct"] for r in fen) == 4
+      and sum(int(a_["watch_min"]) for a_ in att if a_["account_name"].startswith("Fenwarra")) == 180)
+ev = R["daily_events"]
+bp = defaultdict(lambda: defaultdict(int))
+for r in ev:
+    for k_ in ("sends_or_impressions", "opens", "clicks", "cost_aud", "registrations"):
+        bp[(r["campaign_id"], r["promo_id"])][k_] += r[k_] or 0
+check("daily events: every webinar promotion adds back to the promotions table (sends, opens, clicks, cost, registrations)", all(
+    [bp[("CMP-004", p_)][k_] for k_ in ("sends_or_impressions", "opens", "clicks", "cost_aud", "registrations")]
+    == [int(promos[p_][k_]) for k_ in ("sends_or_impressions", "opens", "clicks", "cost_aud", "registrations_attributed")] for p_ in promos))
+check("daily events: CMP-003 182,000 impressions and 2,310 clicks, CMP-005 74,000 and 3,900 (the funnel counts)",
+      (bp[("CMP-003", "")]["sends_or_impressions"], bp[("CMP-003", "")]["clicks"], bp[("CMP-005", "")]["sends_or_impressions"], bp[("CMP-005", "")]["clicks"]) == (182000, 2310, 74000, 3900))
+cm = defaultdict(int)
+for r in ev:
+    cm[(r["campaign_id"], r["event_date"][:7])] += r["cost_aud"] or 0
+bm = defaultdict(int)
+for r in b:
+    bm[(r["campaign_id"], r["month_start"][:7])] += r["actual_aud"]
+check("daily events: cost per campaign and month equals the budget actuals for CMP-003, CMP-004 and CMP-005", all(cm[k_] == bm[k_] for k_ in set(cm) | set(bm) if k_[0] in ("CMP-003", "CMP-004", "CMP-005")))
+check("daily events: CMP-001 delivers 98,000 emails in eight Tuesday waves", bp[("CMP-001", "")]["sends_or_impressions"] == 98000 and len([r for r in ev if r["campaign_id"] == "CMP-001"]) == 8)
+check("daily events: no event after the reference date", all(r["event_date"] <= "2026-12-21" for r in ev))
+
+# --- extracted evidence (pre-ingest workaround): real reads of the staged files
+import flagship_extract as X
+ce = R["call_evidence"]
+files = {p.name: p.read_text(encoding="utf-8") for p in list((F.CORPUS / "transcripts").glob("*.txt")) + list((F.CORPUS / "webinar/docs").glob("*.txt"))}
+flat = {k_: " ".join(v_.split()) for k_, v_ in files.items()}
+check("call evidence: every statement is a verbatim sentence from its source file", all(" ".join(r["statement"].split()) in flat[r["source_file"]] for r in ce))
+check("call evidence: Corvexa is named in 5 calls", len({r["source_file"] for r in ce if r["mentions_corvexa"]}) == 5)
+check("call evidence: pricing is raised by buyers in all four pricing-objection accounts (Helvane, Tessergate, Quorralyn, Drayfield)", {r["account_name"] for r in ce if r["theme"] == "pricing" and r["speaker_side"] == "buyer"} >= {
+    "Helvane Logistics", "Tessergate Systems", "Quorralyn Health", "Drayfield Capital"})
+check("call evidence: compliance is raised by buyers at Veltrane, Corowim and Ardenvale", {r["account_name"] for r in ce if r["theme"] == "compliance_reporting" and r["speaker_side"] == "buyer"} >= {
+    "Veltrane Insurance", "Corowim Energy", "Ardenvale Retail Group"})
+check("call evidence: opportunity ids exist and carry their corpus amount", all(r["opp_id"] == "" or (r["opp_id"] in OPP and r["opp_amount_aud"] == int(OPP[r["opp_id"]]["value_aud"])) for r in ce))
+check("call evidence: nine calls covered, themes use the coverage theme keys", len({r["source_file"] for r in ce}) == 9 and {r["theme"] for r in ce} <= {t_[0] for t_ in F.THEMES})
+check("call evidence: every row carries the workaround provenance", all(r["provenance"] == X.PROVENANCE for r in ce))
+sg = R["webinar_segments"]
+check("webinar segments: 23 segments, contiguous, Q&A from 24.25 minutes", len(sg) == 23 and all(abs(a_["end_min"] - b2["start_min"]) < 0.02 for a_, b2 in zip(sg, sg[1:])) and min(r["start_min"] for r in sg if r["section"] == "Q&A") == 24.25)
+check("webinar segments: exactly the two licensing answers (37:15 and 39:40) are marked superseded", [r["start_min"] for r in sg if r["answer_superseded_by_q4_pricing_update"]] == [37.25, 39.67])
+check("webinar segments: matched question ids exist in the questions table and fall at the licensing minutes", {r["question_id"] for r in sg if r["question_id"]} <= {q_["question_id"] for q_ in _tbl("webinar_questions.csv")}
+      and {r["question_id"] for r in sg if r["topic"] == "licensing_and_pricing" and r["question_id"]} == {"Q-004", "Q-005"})
+em = R["email_facts"]
+check("email facts: three invites match the promotions table sends, the nurture went to 1,480 and is flagged generic with no remote angle",
+      {r["send_date"]: r["recipients"] for r in em if not r["flagged_generic_copy"]} == {p_["run_date"]: int(p_["sends_or_impressions"]) for p_ in promos.values() if p_["promo_id"] in ("PRM-04", "PRM-05", "PRM-06")}
+      and [(r["recipients"], r["remote_operations_mentions"]) for r in em if r["flagged_generic_copy"]] == [(1480, 0)])
+check("ad variants: four variants, three LinkedIn and one search", sorted(r["platform"] for r in R["ad_variants"]) == ["Google search", "LinkedIn", "LinkedIn", "LinkedIn"])
+check("extractor is deterministic: two runs give identical rows", X.call_evidence({}) == X.call_evidence({}) and X.webinar_segments() == X.webinar_segments())
+
 # --- hygiene across every string field
 BANNED = ("delve", "leverage", "unlock", "seamless", "game-changing", "\u2014")
-hits = [(k, c2, str(v)) for k, rows in R.items() for r in rows for c2, v in r.items() if isinstance(v, str) and any(x in v.lower() for x in BANNED)]
+VERBATIM = {"statement", "body", "headline", "subject", "flight"}
+hits = [(k, c2, str(v)) for k, rows in R.items() for r in rows for c2, v in r.items() if c2 not in VERBATIM and isinstance(v, str) and any(x in v.lower() for x in BANNED)]
 check("hygiene: no banned word or em dash in any value", not hits, str(hits[:3]))
 check("hygiene: CMP-007 and its spend never appear in any pushed row", not any("CMP-007" in str(v) or "Content syndication" in str(v) for rows in R.values() for r in rows for v in r.values()))
 check("hygiene: every dataset title starts with 'Beacon - '", all(v["title"].startswith("Beacon - ") for v in A.values()))

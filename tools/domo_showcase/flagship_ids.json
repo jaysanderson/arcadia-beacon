@@ -11,5 +11,16 @@
  "calendar": "5c6bac18-2901-4e5b-8fea-e33371c7334d",
  "lead_ageing": "ca31026a-915f-4e7e-9c38-7960b38d6092",
  "etl_weekly": "ac4552b4-6720-4ea7-942e-613d461d034b",
- "etl_credit": "be727651-9273-4d68-8905-2e9ca6b3ea5b"
+ "etl_credit": "be727651-9273-4d68-8905-2e9ca6b3ea5b",
+ "web_daily": "f7a67e0e-73f2-430d-915a-9eb256a0b276",
+ "web_fy25": "9540774c-a629-49ed-97ec-2cd70209ad6f",
+ "registrations": "313c0b1f-38ab-438c-83b0-51a5a62202db",
+ "daily_events": "157d2ff6-cb2b-4dd4-9b74-5f16dccf7621",
+ "call_evidence": "10e4d6be-d5dc-474d-876a-eb6f1e7b450e",
+ "webinar_segments": "e003271c-883b-49f9-849c-f82306fc281d",
+ "email_facts": "110d403d-7911-46d9-b2ce-26b97e267977",
+ "ad_variants": "a9fa59b8-95f5-4656-a21b-39385714ca7b",
+ "etl_deal_evidence": "8291f7d0-36ff-4f5d-a459-0a2cc6f93eb0",
+ "etl_questions": "b2116e19-3d87-4b59-b399-b77e802ca70a",
+ "etl_replay": "8a663ad0-7ae9-4b6e-8e53-9077c16fac35"
 }

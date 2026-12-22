@@ -165,3 +165,169 @@ META["etl_credit"] = dict(
         ("attribution_model", ("How credit was given: First touch (the campaign that first reached the account), Last touch (the last campaign before the opportunity was created or closed) or Even split (equal share across every marketing touch on the deal).", ["model", "attribution"])),
         ("pipeline_credit_aud", ("Opportunity value in AUD credited to the campaign under the model. Even split credits fractions of a deal.", ["credit", "pipeline credited", "attributed pipeline"])),
         ("touches_credited", ("Number of touches that earned the credit: one per deal for first and last touch, every marketing touch for even split.", ["touches"]))]))
+
+WORK = ("PRE-INGEST WORKAROUND (22 Dec 2026): the platform ingest quota is exhausted, so these facts are read straight from the staged corpus files by a seeded extractor, not from a platform insight run. "
+        "The facts are real reads of the files; only the provenance label is a placeholder. Each row's provenance becomes the real insight run id after the January 2027 ingest, when this dataset is replaced in place. ")
+PROV = ("provenance", ("Where the row came from: 'derived from staged corpus (pre-ingest workaround, Dec 2026)' today; becomes the platform insight run id after the January 2027 ingest.", ["lineage", "source of the fact"]))
+EXT = ("extractor_version", ("Version of the extractor script that produced the row.", ["extractor"]))
+META["web_daily"] = dict(
+    desc=FICT + AUTH + "Daily website sessions by channel, landing page, device, visitor type and time of day, 2026. Rolls up exactly to 'Beacon - Weekly web sessions by channel (2026)': every week and channel adds back to the same sessions, engaged sessions and conversions, including the six rows from the corpus web analytics file. Rows with no sessions are not stored.",
+    cols=dict([
+        ("session_date", ("Day of the visits.", ["date", "day"])),
+        ("week_start", ("Monday that starts the week the day belongs to; matches the weekly dataset.", ["week"])),
+        ("day_of_week", ("Day name.", ["weekday"])),
+        ("channel", ("Traffic channel: email, organic search, paid social, paid search or direct.", ["source", "medium"])),
+        ("session_campaign", ("Campaign tag on the visits.", ["utm campaign", "campaign"])),
+        ("landing_page", ("First page of the visit.", ["page", "landing url"])),
+        ("device", ("desktop, mobile or tablet.", ["device type"])),
+        ("visitor_type", ("new or returning visitor.", ["new vs returning"])),
+        ("daypart", ("business hours (7am to 6pm) or out of hours.", ["time of day"])),
+        ("sessions", ("Number of visits in the cell.", ["visits", "traffic"])),
+        ("engaged_sessions", ("Visits that lasted over ten seconds or had a conversion or a second page view.", ["engaged visits"])),
+        ("conversions", ("Conversion events such as a demo request.", ["leads", "goal completions"]))]))
+META["web_fy25"] = dict(
+    desc=FICT + "Authored prior-year (2025) weekly sessions by channel, same shape as the 2026 weekly dataset, so year-on-year and seasonality views can be built. Outside the locked FY26 canon: it has the same January and December seasonality, and none of the 2026 events (no Field Day, no pricing email, no telemetry blog launch). Staged for Progress Data Platform ingest at the January 2027 reset; not a live platform read today.",
+    cols=dict([
+        ("week_start", ("Monday that starts the 2025 reporting week.", ["week", "date"])),
+        ("channel", ("Traffic channel.", ["source", "medium"])),
+        ("session_campaign", ("Campaign tag on the visits.", ["utm campaign"])),
+        ("landing_page", ("First page of the visit.", ["page"])),
+        ("sessions", ("Number of visits. Authored.", ["visits", "traffic"])),
+        ("engaged_sessions", ("Engaged visits. Authored.", ["engaged visits"])),
+        ("conversions", ("Conversion events. Authored.", ["leads", "goal completions"])),
+        ("avg_engagement_time_sec", ("Average engaged time per visit, in seconds. Authored.", ["engagement time"]))]))
+META["registrations"] = dict(
+    desc=FICT + AUTH + "One row per webinar registration across the three sessions: 520, 470 and 490 registrations (1,480), of which 210, 190 and 198 attended live (598). Roll-ups equal the corpus: registrations per promotion equal the promotions table, average live watch minutes per session equal the sessions table (31, 24 and 29), and replay views to 30 Oct equal 410, 265 and 237. The 24 named people from the attendance table appear with their real watch minutes and replays; everyone else is an anonymous synthetic registrant.",
+    cols=dict([
+        ("registration_id", ("Unique registration code.", ["id"])),
+        ("session_id", ("Webinar session: WBN-S1 (12 Aug), WBN-S2 (9 Sep) or WBN-S3 (21 Oct).", ["session"])),
+        ("registered_date", ("Date the person registered for the session.", ["registration date", "signed up"])),
+        ("promo_id", ("Promotion that the registration is attributed to, matching the promotions table.", ["promotion", "source id"])),
+        ("promo_source_type", ("Kind of promotion: abm_linkedin, abm_email, email, linkedin_ads, google_search_ads, partner_newsletter or organic_direct.", ["channel", "source"])),
+        ("industry", ("Registrant's industry. Authored for anonymous registrants.", ["sector"])),
+        ("seniority", ("Practitioner, Manager or Director or above. Authored for anonymous registrants.", ["level"])),
+        ("is_abm_target", ("1 when the registrant is from an ABM target account.", ["target account"])),
+        ("is_named_contact", ("1 when the registrant is one of the 24 named people in the corpus attendance table.", ["named"])),
+        ("contact_name", ("Name for named contacts, blank for anonymous registrants.", ["name"])),
+        ("account_name", ("Company for named contacts, blank for anonymous registrants.", ["account", "company"])),
+        ("attended_live", ("1 when the person attended the session live.", ["attended"])),
+        ("watch_min", ("Minutes watched live (0 when they did not attend live).", ["minutes watched", "watch time"])),
+        ("replay_views_to_30oct", ("Replay views by this registration up to 30 Oct 2026.", ["replays"])),
+        ASOF]))
+META["daily_events"] = dict(
+    desc=FICT + AUTH + "Daily delivery and response events by campaign: webinar promotion sends, opens, clicks and registrations (totals equal the promotions table; registrations per day equal the registration rows), paid-media impressions and clicks for CMP-003 (182,000 impressions, 2,310 clicks) and CMP-005 (74,000, 3,900), and the eight Tuesday waves that deliver the 98,000 CMP-001 emails. Cost for the webinar promotions is booked on the flight start date so every month equals the budget actuals; CMP-003 and CMP-005 cost is spread across days and sums to the monthly budget actuals.",
+    cols=dict([
+        ("event_date", ("Day of the events.", ["date", "day"])),
+        ("campaign_id", ("Campaign code.", ["campaign code"])),
+        ("promo_id", ("Webinar promotion code, blank for other campaigns.", ["promotion"])),
+        ("channel", ("Delivery channel: email, abm_email, abm_linkedin, linkedin_ads, google_search_ads, partner_newsletter, organic_direct or email_platform.", ["source"])),
+        ("activity", ("Promotion or campaign name.", ["promotion name"])),
+        ("sends_or_impressions", ("Emails sent or ad impressions on the day.", ["sends", "impressions", "reach"])),
+        ("opens", ("Email opens on the day. Blank where not measured.", ["opened"])),
+        ("clicks", ("Clicks on the day. Blank where not measured.", ["click throughs"])),
+        ("cost_aud", ("Cost in AUD booked on the day.", ["spend", "cost"])),
+        ("registrations", ("Webinar registrations on the day, equal to the registration rows.", ["signups"])),
+        ASOF]))
+META["call_evidence"] = dict(
+    desc=FICT + WORK + "One row per theme per sentence in the nine recorded sales calls (10 Nov to 9 Dec 2026): the sentence verbatim, who said it, which side they are on, and the buyer theme a plain keyword rule matched (pricing, compliance reporting, platform comparison, remote operations, implementation speed, reference stories). Themes match the content coverage dataset, so the words can be set against the number of content assets that answer each theme. A keyword match shows what was said, not what caused a deal to stall.",
+    cols=dict([
+        ("evidence_id", ("Unique evidence code.", ["id"])),
+        ("call_date", ("Date of the recorded call.", ["date"])),
+        ("account_name", ("Customer account on the call.", ["account", "customer"])),
+        ("opp_id", ("Opportunity the call belongs to. Blank for the Marrowgate discovery call, which has no opportunity yet.", ["opportunity id", "deal id"])),
+        ("call_type", ("Type of call, from the transcript header.", ["call"])),
+        ("source_file", ("Transcript file the sentence was read from.", ["file", "document"])),
+        ("turn_number", ("Position of the speaker's turn in the call.", ["turn"])),
+        ("speaker", ("Person speaking.", ["who said it"])),
+        ("speaker_side", ("buyer or Arcadia.", ["side"])),
+        ("theme", ("Buyer theme matched by the keyword rule, using the same keys as the content coverage dataset.", ["topic", "subject"])),
+        ("matched_term", ("The word or phrase that matched.", ["keyword"])),
+        ("statement", ("The sentence, verbatim from the transcript.", ["quote", "what was said"])),
+        ("mentions_corvexa", ("1 when the sentence names the competitor Corvexa.", ["competitor mention"])),
+        ("opp_amount_aud", ("Value of the opportunity in AUD. Repeats for every sentence on the deal, so count each deal once before summing.", ["deal value", "pipeline"])),
+        PROV, EXT]))
+META["webinar_segments"] = dict(
+    desc=FICT + WORK + "Session 1 of the observability webinar series (12 Aug 2026) cut into 23 timed segments, each with its speaker, section (presentation or Q&A), topic matched by a keyword rule and the words said. Segments with a question from the Q&A table carry its question id. The licensing answers at 37:15 and 39:40 are flagged as superseded by the Q4 pricing update, as recorded in the field marketing note of 30 Oct; the on-demand recording still carries the original wording.",
+    cols=dict([
+        ("segment_id", ("Unique segment code.", ["id"])),
+        ("session_id", ("Webinar session. Only session 1 has a transcript.", ["session"])),
+        ("session_date", ("Date of the live session.", ["date"])),
+        ("start_min", ("Minute of the session the segment starts.", ["start"])),
+        ("end_min", ("Minute the segment ends.", ["end"])),
+        ("speaker", ("Presenter or host speaking.", ["who"])),
+        ("section", ("presentation or Q&A.", ["part"])),
+        ("topic", ("Topic matched by keyword: licensing_and_pricing, launch_edge_telemetry, remote_links_and_buffering, ingest_cost_and_filtering, integration, onboarding, content_logistics or presentation_other.", ["subject"])),
+        ("statement", ("What was said, verbatim.", ["words", "transcript"])),
+        ("answer_superseded_by_q4_pricing_update", ("1 when the licensing answer in the segment predates the Q4 pricing update.", ["out of date answer", "stale answer"])),
+        ("source_file", ("Transcript file.", ["file"])),
+        ("question_id", ("Id of the Q&A table question asked at this point, where one lines up within 18 seconds. Blank otherwise.", ["question"])),
+        PROV, EXT]))
+META["email_facts"] = dict(
+    desc=FICT + WORK + "Facts read from the four campaign emails (three invites and the post-series nurture): send date, audience, recipients, subject, length, how often the remote-estates angle is mentioned, how much generic platform copy it uses, and whether the series wrap flagged it as generic. Join to the daily events dataset on send date to set the words beside the opens and clicks.",
+    cols=dict([
+        ("email_id", ("Unique email code.", ["id"])),
+        ("source_file", ("Email file.", ["file"])),
+        ("send_date", ("Date the email was sent.", ["sent", "date"])),
+        ("audience", ("Who it went to.", ["list"])),
+        ("recipients", ("Number of recipients.", ["sends", "audience size"])),
+        ("subject", ("Subject line.", ["headline"])),
+        ("word_count", ("Words in the body.", ["length"])),
+        ("remote_operations_mentions", ("Times the email says 'remote'.", ["remote angle"])),
+        ("generic_platform_phrases", ("Count of generic product phrases such as 'modern platform' and 'reduce alert noise'.", ["generic copy"])),
+        ("mentions_pricing", ("1 when the email mentions price or licence.", ["pricing"])),
+        ("flagged_generic_copy", ("1 when the series wrap flagged the email as reusing generic product copy.", ["flagged"])),
+        PROV, EXT]))
+META["ad_variants"] = dict(
+    desc=FICT + WORK + "The four paid-promotion copy variants for the webinar series (three LinkedIn variants and one Google responsive search ad): headline, body, call to action and whether the remote-estates angle is used. Performance exists only per flight in the promotions table, not per variant.",
+    cols=dict([
+        ("variant_id", ("Unique variant code.", ["id"])),
+        ("platform", ("LinkedIn or Google search.", ["network"])),
+        ("variant", ("Variant letter or RSA for the responsive search ad.", ["version"])),
+        ("flight", ("Flight the variant ran in.", ["flight description"])),
+        ("headline", ("Headline copy. Several headlines are joined with a bar for the search ad.", ["title"])),
+        ("body", ("Body copy.", ["text", "description"])),
+        ("cta", ("Call to action, or the landing page for the search ad.", ["call to action"])),
+        ("remote_estates_angle", ("1 when the copy uses the remote-estates angle.", ["remote angle"])),
+        ("source_file", ("Ad copy file.", ["file"])),
+        PROV, EXT]))
+
+META["etl_deal_evidence"] = dict(
+    title="Beacon - Deal evidence by buyer theme (words, pipeline and content coverage)",
+    desc=D_ETL + "One row per deal per buyer theme: buyer statements on the theme (read from the call transcripts by keyword rule), the deal's current stage and value, Corvexa mentions, and how many of the six content assets answer the theme. A deal appears once per theme it raised, so sum pipeline only within one theme. Co-occurrence only. Call evidence is under the pre-ingest workaround until the January 2027 ingest.",
+    cols=dict([
+        ("deal_id", ("Opportunity code.", ["opportunity id", "opp id"])),
+        ("buyer_theme", ("Theme the buyers talked about: pricing, compliance_reporting, platform_comparison, remote_operations, implementation_speed or reference_stories.", ["theme", "topic"])),
+        ("buyer_statements", ("Number of buyer sentences on the theme. Three or more is a theme the buyer returned to; one or two is usually incidental.", ["statements", "mentions"])),
+        ("corvexa_mentions", ("Buyer sentences on the theme that name Corvexa.", ["competitor mentions"])),
+        ("opp_id", ("Opportunity code, repeated from the deal side of the join.", ["deal id"])),
+        ("account_name", ("Customer account.", ["account", "customer"])),
+        ("stage", ("Current stage of the deal: qualified, proposal, negotiation, stalled, closed_won or closed_lost.", ["deal stage"])),
+        ("pipeline_aud", ("Deal value in AUD. Repeats for each theme the deal raised.", ["value", "amount"])),
+        ("coverage_theme", ("Content theme key, repeated from the coverage side of the join.", ["theme"])),
+        ("assets_answering", ("How many of the six content assets answer the theme.", ["content coverage", "assets that answer"])),
+        ("assets_total", ("Number of content assets considered: 6.", ["asset count"]))]))
+META["etl_questions"] = dict(
+    title="Beacon - Webinar questions by theme (with the content that answers them)",
+    desc=D_ETL + "One row per question theme: questions asked across the three sessions, how many were not answered live, and how many of the six content assets answer the matching theme. licensing_read_only and pricing_per_seat map to pricing, remote_telemetry to remote operations, deployment to implementation speed and integration to platform comparison; other themes have no matching content theme.",
+    cols=dict([
+        ("theme", ("Question theme from the webinar Q&A table.", ["question topic"])),
+        ("content_theme", ("Content theme the question theme maps to, or 'no matching content theme'.", ["matching theme"])),
+        ("questions", ("Questions asked on the theme.", ["question count"])),
+        ("not_answered_live_count", ("Questions on the theme that were not answered live.", ["unanswered"])),
+        ("coverage_theme", ("Content theme key from the coverage side of the join. Blank when no theme matches.", ["theme"])),
+        ("assets_answering", ("How many of the six content assets answer the matching theme. Blank when no theme matches.", ["content coverage"])),
+        ("assets_total", ("Number of content assets considered: 6. Blank when no theme matches.", ["asset count"]))]))
+META["etl_replay"] = dict(
+    title="Beacon - Superseded licensing answers heard on replay, pricing page visits and deal",
+    desc=D_ETL + "One row per account that replayed session 1: how many superseded licensing answers its replay window covered (segment times from the session transcript, replay join and leave minutes from attendance), pricing page visits after the series, and the account's current deal where it has one. Co-occurrence only. The transcript source is under the pre-ingest workaround until the January 2027 ingest.",
+    cols=dict([
+        ("acct", ("Account that replayed session 1.", ["account", "customer"])),
+        ("superseded_answers_heard", ("Licensing answers superseded by the Q4 pricing update that the account's replay watching covered (of 2).", ["stale answers heard"])),
+        ("replay_viewers", ("Replay viewings by the account that covered at least one superseded answer.", ["viewers"])),
+        ("pricing_acct", ("Account key from the pricing visits side of the join.", ["account"])),
+        ("pricing_page_visits", ("Visits to the pricing page after the series. Blank when none.", ["pricing visits"])),
+        ("last_pricing_visit", ("Date of the latest pricing page visit.", ["last visit"])),
+        ("account_name", ("Account key from the deal side of the join. Blank when the account has no deal.", ["account"])),
+        ("stage", ("Current deal stage. Blank when no deal.", ["deal stage"])),
+        ("deal_value_aud", ("Current deal value in AUD. Blank when no deal.", ["value", "pipeline"])),
+        ("objection_theme_on_deal", ("Main objection recorded on the deal.", ["objection"]))]))

@@ -21,7 +21,7 @@ import flagship_data as F  # noqa: E402
 from flagship_meta import META  # noqa: E402
 
 DATE_COLS = {"week_start", "week_end", "month_start", "quarter_start", "entered_date", "exited_date", "created_date", "expected_close",
-             "last_customer_activity_date", "touch_date", "call_date", "signal_date", "last_updated", "as_of_date"}
+             "last_customer_activity_date", "touch_date", "call_date", "signal_date", "last_updated", "as_of_date", "registered_date", "event_date", "send_date", "session_date"}
 
 
 def load_env():

@@ -469,7 +469,16 @@ def build_all() -> dict:
         "calendar": ("Beacon - Calendar weeks (date spine)", calendar_rows()),
         "lead_ageing": ("Beacon - Webinar lead ageing (days since created at 21 Dec 2026)", lead_ageing_rows()),
     }
-    return {k: {"title": t, "rows": r} for k, (t, r) in out.items()}
+    base = {k: {"title": t, "rows": r} for k, (t, r) in out.items()}
+    import flagship_extract as X
+    import flagship_volume as V
+    opp_amt = {o["opp_id"]: int(o["value_aud"]) for o in OPPS}
+    base.update(V.build_volume(base))
+    base["call_evidence"] = {"title": "Beacon - Call evidence (statements extracted from sales call transcripts)", "rows": X.call_evidence(opp_amt)}
+    base["webinar_segments"] = {"title": "Beacon - Webinar session content (transcript segments by topic)", "rows": X.webinar_segments()}
+    base["email_facts"] = {"title": "Beacon - Marketing email facts (read from the campaign emails)", "rows": X.email_facts()}
+    base["ad_variants"] = {"title": "Beacon - Ad copy variants (read from the webinar ad copy set)", "rows": X.ad_variants()}
+    return base
 
 
 def write_csv(rows: list[dict], path: Path) -> None:
